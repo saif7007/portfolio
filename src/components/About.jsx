@@ -1,104 +1,157 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Activity, Database, LayoutDashboard, Workflow } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
-const capabilities = {
+const lenses = {
   frontend: {
-    label: '01 / Frontend',
-    detail: 'Interfaces that make dense operational work feel legible: responsive layouts, considered interaction, and useful state—not decoration for its own sake.',
-    tools: [
-      { name: 'React', logo: 'https://cdn.simpleicons.org/react/61DAFB' },
-      { name: 'Next.js', logo: 'https://cdn.simpleicons.org/nextdotjs/white' },
-      { name: 'JavaScript (ES6+)', logo: 'https://cdn.simpleicons.org/javascript/F7DF1E' },
-      { name: 'Three.js', logo: 'https://cdn.simpleicons.org/threedotjs/white' },
-      { name: 'Tailwind CSS', logo: 'https://cdn.simpleicons.org/tailwindcss/06B6D4' },
-      { name: 'Framer Motion', logo: 'https://cdn.simpleicons.org/framer/white' }
+    label: '01 / Interface',
+    icon: LayoutDashboard,
+    headline: 'Dense ops made scannable',
+    caption: 'Live state, zero clutter, responsive across desktop & field tablets.',
+    metrics: [
+      { k: 'Render', v: '60 FPS' },
+      { k: 'State', v: 'Predictable' },
+      { k: 'Motion', v: 'Purposeful' },
     ],
+    bars: [88, 94, 76, 98, 91],
   },
   backend: {
-    label: '02 / Backend',
-    detail: 'APIs and data flows built to support the product, with maintainable service boundaries and a practical eye on reliability.',
-    tools: [
-      { name: 'Node.js', logo: 'https://cdn.simpleicons.org/nodedotjs/339933' },
-      { name: 'Express', logo: 'https://cdn.simpleicons.org/express/white' },
-      { name: 'REST APIs', logo: 'https://cdn.simpleicons.org/json/white' },
-      { name: 'MongoDB', logo: 'https://cdn.simpleicons.org/mongodb/47A248' },
-      { name: 'SQL', logo: 'https://cdn.simpleicons.org/mysql/4479A1' },
-      { name: 'System architecture', logo: 'https://cdn.simpleicons.org/docker/2496ED' }
+    label: '02 / API & Data',
+    icon: Database,
+    headline: 'Resilient service boundaries',
+    caption: 'Validated REST endpoints, clean schemas, and dependable persistence.',
+    metrics: [
+      { k: 'Payload', v: 'Validated' },
+      { k: 'Stores', v: 'Mongo + SQL' },
+      { k: 'Auth', v: 'Role-Gated' },
     ],
+    bars: [92, 85, 96, 89, 95],
   },
-  product: {
-    label: '03 / Delivery',
-    detail: 'I work from the workflow outward—understanding the people, hand-offs, and information each screen needs to support before writing the interface.',
-    tools: [
-      { name: 'Requirements discovery', logo: 'https://cdn.simpleicons.org/notion/white' },
-      { name: 'Workflow design', logo: 'https://cdn.simpleicons.org/figma/F24E1E' },
-      { name: 'Client delivery', logo: 'https://cdn.simpleicons.org/zoom/white' },
-      { name: 'QA & testing', logo: 'https://cdn.simpleicons.org/testinglibrary/E33332' },
-      { name: 'Iterative delivery', logo: 'https://cdn.simpleicons.org/github/white' }
+  delivery: {
+    label: '03 / Workflow',
+    icon: Workflow,
+    headline: 'Built from the hand-off out',
+    caption: 'Every screen maps to how real teams approve, track, and resolve work.',
+    metrics: [
+      { k: 'Discovery', v: 'Ops-First' },
+      { k: 'QA', v: 'End-to-End' },
+      { k: 'Uptime', v: 'Production' },
     ],
+    bars: [95, 90, 87, 93, 97],
   },
 };
 
 export default function About() {
-  const [activeCapability, setActiveCapability] = useState('frontend');
-  const active = capabilities[activeCapability];
   const shouldReduceMotion = useReducedMotion();
+  const [activeKey, setActiveKey] = useState('frontend');
+  const [autoCycle, setAutoCycle] = useState(true);
+
+  useEffect(() => {
+    if (shouldReduceMotion || !autoCycle) return undefined;
+    const keys = Object.keys(lenses);
+    const timer = window.setInterval(() => {
+      setActiveKey((prev) => keys[(keys.indexOf(prev) + 1) % keys.length]);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [shouldReduceMotion, autoCycle]);
+
+  const active = lenses[activeKey];
+  const ActiveIcon = active.icon;
 
   return (
     <section className="section-frame about-section" id="about" aria-labelledby="about-title">
-      <div className="section-kicker"><span>02</span> // A practical engineering lens</div>
+      <div className="section-kicker">
+        <span>03</span> // Engineering Lens · Auto-Simulating
+      </div>
+
       <div className="about-layout">
         <div className="section-intro">
-          <h2 id="about-title">I build the connective tissue behind good operations.</h2>
-          <p style={{ marginTop: '1.5rem' }}>
-            At RCS Tech LLP, I work on applications where clarity and reliability matter. I enjoy the point where a complicated business process becomes a product people can actually navigate with confidence.
-          </p>
+          <h2 id="about-title">
+            Connective tissue<br />
+            behind good operations.
+          </h2>
           <p>
-            The goal is simple: ship interfaces that feel intentional and services that stay understandable as the system grows.
+            At RCS Tech LLP, I build applications where clarity and reliability matter—turning complicated
+            business processes into interfaces people navigate with confidence.
           </p>
+
+          <div className="lens-stat-strip">
+            <div className="lens-stat">
+              <strong>RCS Tech LLP</strong>
+              <span>Enterprise Full-Stack</span>
+            </div>
+            <div className="lens-stat">
+              <strong>TRAXX · DHL · RBL</strong>
+              <span>Production Delivery</span>
+            </div>
+          </div>
         </div>
 
-        <div className="bento-card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <div className="capability-tabs" role="tablist" aria-label="Engineering capabilities" style={{ display: 'flex', borderBottom: '1px solid var(--card-border)' }}>
-            {Object.entries(capabilities).map(([key, capability]) => (
+        <div className="bento-card lens-simulator">
+          <div className="capability-tabs" role="tablist" aria-label="Engineering capabilities">
+            {Object.entries(lenses).map(([key, item]) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
-                aria-selected={activeCapability === key}
-                className={activeCapability === key ? 'capability-tab is-active' : 'capability-tab'}
-                onClick={() => setActiveCapability(key)}
-                style={{
-                  flex: 1, padding: '1.25rem 1rem', background: activeCapability === key ? 'var(--card-bg-hover)' : 'transparent', border: 'none',
-                  borderBottom: activeCapability === key ? '2px solid var(--accent-color)' : '2px solid transparent',
-                  color: activeCapability === key ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  fontFamily: 'var(--font-mono)', fontSize: '0.8rem', textAlign: 'center', transition: 'all 0.2s'
+                aria-selected={activeKey === key}
+                className={activeKey === key ? 'capability-tab is-active' : 'capability-tab'}
+                onClick={() => {
+                  setAutoCycle(false);
+                  setActiveKey(key);
                 }}
               >
-                {capability.label}
+                {item.label}
               </button>
             ))}
           </div>
+
           <AnimatePresence mode="wait">
             <motion.div
-              className="capability-content"
-              key={activeCapability}
+              key={activeKey}
+              className="lens-stage"
+              role="tabpanel"
               initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
-              transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2 }}
-              role="tabpanel"
-              style={{ padding: '2.5rem' }}
+              transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22 }}
             >
-              <p style={{ fontSize: '1.1rem', color: 'var(--text-primary)', lineHeight: 1.6, marginBottom: '2rem' }}>{active.detail}</p>
-              <ul className="tool-list">
-                {active.tools.map((tool) => (
-                  <li key={tool.name}>
-                    {tool.logo && <img src={tool.logo} alt="" className="tool-logo" aria-hidden="true" />}
-                    {tool.name}
-                  </li>
+              <div className="lens-stage-top">
+                <div className="lens-stage-title">
+                  <span className="skill-icon compact-icon">
+                    <ActiveIcon size={20} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3>{active.headline}</h3>
+                    <p>{active.caption}</p>
+                  </div>
+                </div>
+                <span className="lens-live-pill">
+                  <Activity size={12} aria-hidden="true" /> {autoCycle ? 'AUTO' : 'LOCKED'}
+                </span>
+              </div>
+
+              <div className="lens-bars" aria-hidden="true">
+                {active.bars.map((height, idx) => (
+                  <div className="lens-bar-track" key={idx}>
+                    <motion.div
+                      className="lens-bar-fill"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${height}%` }}
+                      transition={{ duration: 0.45, delay: idx * 0.05 }}
+                    />
+                  </div>
                 ))}
-              </ul>
+              </div>
+
+              <div className="lens-metrics-grid">
+                {active.metrics.map((m) => (
+                  <div className="lens-metric-box" key={m.k}>
+                    <span>{m.k}</span>
+                    <strong>{m.v}</strong>
+                  </div>
+                ))}
+              </div>
             </motion.div>
           </AnimatePresence>
         </div>

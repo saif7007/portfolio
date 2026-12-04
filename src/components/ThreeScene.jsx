@@ -1,18 +1,15 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
-import { Html, PresentationControls } from '@react-three/drei';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 
 const cameraStops = [
-  { position: [0, 0, 6.2], target: [0.2, 0, 0] },
-  { position: [-1.5, .35, 5.6], target: [0, .25, -.5] },
-  { position: [1.6, -.25, 5.1], target: [.3, -.2, -.8] },
-  { position: [-1.35, .25, 5.7], target: [-.3, .15, -.8] },
-  { position: [1.25, .4, 5.5], target: [.2, .2, -.5] },
-  { position: [0, -.1, 6.1], target: [0, 0, 0] },
-  { position: [0, 0, 6.4], target: [0, 0, 0] },
+  { position: [0.15, 0.25, 6.4], target: [0.25, -0.1, 0] },
+  { position: [-1.25, 0.45, 5.7], target: [0, 0.1, -0.5] },
+  { position: [1.35, -0.1, 5.4], target: [0.25, -0.2, -0.8] },
+  { position: [-1.15, 0.35, 5.8], target: [-0.2, 0.05, -0.8] },
+  { position: [1.15, 0.45, 5.5], target: [0.15, 0.1, -0.6] },
+  { position: [0, 0.15, 6.2], target: [0, -0.1, 0] },
 ];
 
 function CameraPath({ pointer, scroll }) {
@@ -23,7 +20,7 @@ function CameraPath({ pointer, scroll }) {
   const destinationTarget = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state, delta) => {
-    const progress = THREE.MathUtils.clamp(scroll.current, 0, .999);
+    const progress = THREE.MathUtils.clamp(scroll.current, 0, 0.999);
     const currentStop = Math.floor(progress * (cameraStops.length - 1));
     const nextStop = Math.min(currentStop + 1, cameraStops.length - 1);
     const localProgress = (progress * (cameraStops.length - 1)) % 1;
@@ -33,8 +30,8 @@ function CameraPath({ pointer, scroll }) {
 
     position.set(...from.position).lerp(destination.set(...to.position), localProgress);
     target.set(...from.target).lerp(destinationTarget.set(...to.target), localProgress);
-    target.x += pointer.current.x * .16;
-    target.y += pointer.current.y * .1;
+    target.x += pointer.current.x * 0.28;
+    target.y += pointer.current.y * 0.18;
     state.camera.position.lerp(position, softness);
     currentTarget.lerp(target, softness);
     state.camera.lookAt(currentTarget);
@@ -43,23 +40,185 @@ function CameraPath({ pointer, scroll }) {
   return null;
 }
 
-function ParticleField({ color }) {
+function NeuralWaveTerrain({ primaryColor, secondaryColor, pointer, aiActive, xrayMode, isLight }) {
+  const meshGeoRef = useRef();
+
+  const { geometry, basePositions } = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(24, 16, 48, 30);
+    const base = new Float32Array(geo.attributes.position.array);
+    return { geometry: geo, basePositions: base };
+  }, []);
+
+  useEffect(() => () => {
+    geometry.dispose();
+  }, [geometry]);
+
+  useFrame((state) => {
+    if (!meshGeoRef.current) return;
+    const posAttr = meshGeoRef.current.attributes.position;
+    const arr = posAttr.array;
+    const time = state.clock.getElapsedTime();
+    const speed = aiActive ? 1.55 : 0.9;
+    const px = pointer.current.x * 6.5;
+    const py = pointer.current.y * 4.5;
+
+    for (let i = 0; i < arr.length; i += 3) {
+      const bx = basePositions[i];
+      const by = basePositions[i + 1];
+      const waveA = Math.sin(bx * 0.45 + time * speed) * 0.34;
+      const waveB = Math.cos(by * 0.55 - time * speed * 0.8) * 0.28;
+      const dx = bx - px;
+      const dy = by - py;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const ripple = Math.sin(dist * 1.4 - time * 3.2) * Math.exp(-dist * 0.24) * 0.55;
+      arr[i + 2] = waveA + waveB + ripple;
+    }
+    posAttr.needsUpdate = true;
+  });
+
+  const wireOpacity = xrayMode
+    ? (isLight ? 0.18 : 0.42)
+    : (isLight ? 0.075 : 0.22);
+
+  return (
+    <group position={[0, isLight ? -2.95 : -2.35, -3.4]} rotation={[-Math.PI / 2.35, 0, 0]}>
+      <mesh>
+        <primitive object={geometry} ref={meshGeoRef} attach="geometry" />
+        <meshBasicMaterial
+          color={isLight ? '#94a3b8' : secondaryColor}
+          wireframe
+          transparent
+          opacity={wireOpacity}
+          depthWrite={false}
+        />
+      </mesh>
+      <points>
+        <primitive object={geometry} attach="geometry" />
+        <pointsMaterial
+          color={primaryColor}
+          size={isLight ? 0.028 : 0.045}
+          sizeAttenuation
+          transparent
+          opacity={isLight ? 0.18 : 0.62}
+          depthWrite={false}
+        />
+      </points>
+    </group>
+  );
+}
+
+function SynapticArcs({ primaryColor, secondaryColor, aiActive, isLight }) {
+  const packetMesh = useRef();
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  const { curves, lineGeometries, packets } = useMemo(() => {
+    const arcSpecs = [
+      [[-5.2, 2.2, -3.6], [0, 3.1, -2.2], [4.6, 1.4, -2.8]],
+      [[-4.8, -1.2, -3.0], [-1.1, 1.9, -1.6], [3.6, -0.6, -2.2]],
+      [[-3.6, 2.8, -2.6], [1.4, -1.1, -1.4], [5.1, 2.2, -3.2]],
+      [[-5.5, 0.4, -3.8], [0.2, -2.2, -2.0], [4.9, -1.5, -3.5]],
+      [[-2.8, -2.1, -2.2], [0.9, 2.4, -1.2], [3.8, 1.8, -2.0]],
+      [[-4.2, 1.6, -2.9], [-0.4, -1.5, -1.5], [4.1, 0.3, -2.4]],
+    ];
+
+    const builtCurves = arcSpecs.map(
+      ([a, b, c]) =>
+        new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(...a),
+          new THREE.Vector3(...b),
+          new THREE.Vector3(...c),
+        ),
+    );
+
+    const geos = builtCurves.map((curve) => {
+      const pts = curve.getPoints(36);
+      return new THREE.BufferGeometry().setFromPoints(pts);
+    });
+
+    const packetSeeds = Array.from({ length: 18 }, (_, idx) => ({
+      curveIndex: idx % builtCurves.length,
+      progress: (idx / 18) % 1,
+      speed: 0.16 + (idx % 4) * 0.055,
+    }));
+
+    return { curves: builtCurves, lineGeometries: geos, packets: packetSeeds };
+  }, []);
+
+  const lineObjects = useMemo(
+    () =>
+      lineGeometries.map(
+        (geo) =>
+          new THREE.Line(
+            geo,
+            new THREE.LineBasicMaterial({
+              color: isLight ? '#475569' : secondaryColor,
+              transparent: true,
+              opacity: isLight ? 0.12 : 0.24,
+              depthWrite: false,
+            }),
+          ),
+      ),
+    [lineGeometries, secondaryColor, isLight],
+  );
+
+  useEffect(() => () => {
+    lineGeometries.forEach((geo) => geo.dispose());
+    lineObjects.forEach((line) => line.material.dispose());
+  }, [lineGeometries, lineObjects]);
+
+  useFrame((_, delta) => {
+    if (!packetMesh.current) return;
+    const boost = aiActive ? 1.8 : 1;
+    packets.forEach((pkt, idx) => {
+      pkt.progress += delta * pkt.speed * boost;
+      if (pkt.progress >= 1) {
+        pkt.progress = 0;
+        pkt.curveIndex = (pkt.curveIndex + 1) % curves.length;
+      }
+      curves[pkt.curveIndex].getPoint(pkt.progress, dummy.position);
+      const scale = Math.sin(pkt.progress * Math.PI) * (aiActive ? 1.35 : 1.0);
+      dummy.scale.setScalar(Math.max(0.18, scale));
+      dummy.updateMatrix();
+      packetMesh.current.setMatrixAt(idx, dummy.matrix);
+    });
+    packetMesh.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <group>
+      {lineObjects.map((lineObj, idx) => (
+        <primitive object={lineObj} key={idx} />
+      ))}
+      <instancedMesh ref={packetMesh} args={[null, null, packets.length]}>
+        <sphereGeometry args={[0.036, 8, 8]} />
+        <meshBasicMaterial
+          color={primaryColor}
+          transparent
+          opacity={isLight ? 0.82 : 0.96}
+          depthWrite={false}
+        />
+      </instancedMesh>
+    </group>
+  );
+}
+
+function ParticleField({ color, opacity, isLight }) {
   const points = useMemo(() => {
-    const positions = new Float32Array(300 * 3);
+    const positions = new Float32Array(360 * 3);
     for (let index = 0; index < positions.length; index += 3) {
-      const radius = 3 + Math.random() * 8;
+      const radius = 3.2 + Math.random() * 9.5;
       const theta = Math.random() * Math.PI * 2;
-      const height = (Math.random() - .5) * 10;
+      const height = (Math.random() - 0.45) * 10;
       positions[index] = Math.cos(theta) * radius;
       positions[index + 1] = height;
-      positions[index + 2] = Math.sin(theta) * radius - 4;
+      positions[index + 2] = Math.sin(theta) * radius - 3.5;
     }
     return positions;
   }, []);
   const field = useRef();
 
   useFrame((_, delta) => {
-    if (field.current) field.current.rotation.y += delta * .015;
+    if (field.current) field.current.rotation.y += delta * 0.016;
   });
 
   return (
@@ -67,461 +226,267 @@ function ParticleField({ color }) {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[points, 3]} />
       </bufferGeometry>
-      <pointsMaterial color={color} size={.025} sizeAttenuation transparent opacity={.3} depthWrite={false} blending={THREE.AdditiveBlending} />
+      <pointsMaterial
+        color={color}
+        size={0.026}
+        sizeAttenuation
+        transparent
+        opacity={opacity}
+        depthWrite={false}
+        blending={isLight ? THREE.NormalBlending : THREE.AdditiveBlending}
+      />
     </points>
   );
 }
 
-function BiologicalNeuralBrain({ pointer }) {
-  // TRASHED BY USER REQUEST: Completely disabling the brain design and restoring the original clean aesthetic.
-  return null;
-
-  // DEBUG TOGGLE: 'CORTEX', 'INTERNAL', 'FULL'
-  const debugMode = 'FULL'; 
-
-  const group = useRef();
-  const coreRef = useRef();
-  const signalMeshRef = useRef();
+function NeuralCore({ primaryColor, secondaryColor, pointer, aiActive, xrayMode, isLight }) {
+  const root = useRef();
+  const innerCore = useRef();
+  const outerShell = useRef();
+  const ringA = useRef();
+  const ringB = useRef();
+  const pulseMesh = useRef();
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  const [brainGeometries, setBrainGeometries] = useState(null);
-  const [brainScene, setBrainScene] = useState(null);
-  const [loadError, setLoadError] = useState(false);
-  const [errorDetails, setErrorDetails] = useState('');
+  const { nodePositions, linePositions, edges, pulses } = useMemo(() => {
+    const nodeCount = 64;
+    const radius = 1.72;
+    const nodes = [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
-  // 1. ASSET LOADING (Foundation)
-  useEffect(() => {
-    const loader = new GLTFLoader();
-    
-    // Properly respect Vite's base URL configuration (e.g. /portfolio/)
-    const modelPath = `${import.meta.env.BASE_URL}models/human-brain.glb`;
+    for (let i = 0; i < nodeCount; i += 1) {
+      const y = 1 - (i / (nodeCount - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = goldenAngle * i;
+      const jitter = 0.88 + ((i * 37) % 100) / 420;
+      nodes.push(
+        new THREE.Vector3(
+          Math.cos(theta) * r * radius * jitter,
+          y * radius * jitter,
+          Math.sin(theta) * r * radius * jitter,
+        ),
+      );
+    }
 
-    loader.load(
-      modelPath,
-      (gltf) => {
-        // 1. Calculate bounding box of the original scene to normalize scale & position
-        const box = new THREE.Box3().setFromObject(gltf.scene);
-        const center = new THREE.Vector3();
-        box.getCenter(center);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const maxDim = Math.max(size.x, size.y, size.z);
-        
-        if (maxDim === 0) {
-          setLoadError(true);
-          setErrorDetails('Model has zero size.');
-          return;
+    const posArr = new Float32Array(nodeCount * 3);
+    nodes.forEach((v, idx) => {
+      posArr[idx * 3] = v.x;
+      posArr[idx * 3 + 1] = v.y;
+      posArr[idx * 3 + 2] = v.z;
+    });
+
+    const edgeList = [];
+    const lineCoords = [];
+    const maxDistSq = 1.24 * 1.24;
+
+    for (let i = 0; i < nodeCount; i += 1) {
+      let connections = 0;
+      for (let j = i + 1; j < nodeCount; j += 1) {
+        if (nodes[i].distanceToSquared(nodes[j]) < maxDistSq) {
+          edgeList.push([nodes[i], nodes[j]]);
+          lineCoords.push(
+            nodes[i].x,
+            nodes[i].y,
+            nodes[i].z,
+            nodes[j].x,
+            nodes[j].y,
+            nodes[j].z,
+          );
+          connections += 1;
+          if (connections >= 3) break;
         }
-
-        const scale = (1.85 * 2) / maxDim; // Increased size to make it closer/larger
-        
-        // 2. Apply transforms directly to the GLTF scene root
-        gltf.scene.scale.setScalar(scale);
-        gltf.scene.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-        gltf.scene.updateMatrixWorld(true);
-
-        const geometries = [];
-        
-        // 3. Extract final world-space geometries and apply holographic material
-        gltf.scene.traverse((child) => {
-          if (child.isMesh) {
-            // Apply a cinematic translucent material to the actual mesh
-            child.material = new THREE.MeshStandardMaterial({
-              color: '#00ffff',
-              transparent: true,
-              opacity: 0.05,
-              wireframe: true,
-              blending: THREE.AdditiveBlending,
-              depthWrite: false
-            });
-
-            // Extract geometry for our volumetric particle sampling
-            const geo = child.geometry.clone();
-            geo.applyMatrix4(child.matrixWorld); 
-            geo.computeVertexNormals(); 
-            geometries.push(geo);
-          }
-        });
-
-        if (geometries.length > 0) {
-          setBrainGeometries(geometries);
-          setBrainScene(gltf.scene);
-        } else {
-          setLoadError(true);
-          setErrorDetails('Model loaded but contains no 3D meshes.');
-        }
-      },
-      undefined,
-      (err) => {
-        console.error("Asset missing or corrupted", err);
-        setLoadError(true);
-        setErrorDetails(err.message || 'Unknown loading error');
       }
-    );
+    }
+
+    const pulseCount = 28;
+    const pulseSeeds = Array.from({ length: pulseCount }, (_, idx) => ({
+      edgeIndex: idx % Math.max(1, edgeList.length),
+      progress: (idx / pulseCount) % 1,
+      speed: 0.36 + (idx % 5) * 0.11,
+    }));
+
+    return {
+      nodePositions: posArr,
+      linePositions: new Float32Array(lineCoords),
+      edges: edgeList,
+      pulses: pulseSeeds,
+    };
   }, []);
 
-  // 2. INTERNAL NEURAL TISSUE (Volumetric Sampling inside the Mesh)
-  const { positions, linePositions, nodeData, adjacency, nodeColors, lineColors } = useMemo(() => {
-    if (!brainGeometries) return { positions: null, linePositions: null, nodeData: [], adjacency: [], nodeColors: null, lineColors: null };
-
-    const arr = [];
-    const baseCyan = new THREE.Color('#00ffff'); // Surface
-    const deepBlue = new THREE.Color('#002255'); // Internal
-
-    // Pre-calculate triangle counts for proportional random selection across all meshes
-    const geoData = brainGeometries.map(geo => {
-      const posAttr = geo.attributes.position;
-      const normAttr = geo.attributes.normal;
-      const indexAttr = geo.index;
-      const numTris = indexAttr ? indexAttr.count / 3 : posAttr.count / 3;
-      return { posAttr, normAttr, indexAttr, numTris };
-    });
-    const totalTris = geoData.reduce((sum, d) => sum + d.numTris, 0);
-
-    // Helper to get random point on random triangle and push it inward volumetrically
-    const sampleVolumetricPoint = () => {
-      let globalTriIdx = Math.floor(Math.random() * totalTris);
-      let selectedGeo = geoData[0];
-      
-      for (const d of geoData) {
-        if (globalTriIdx < d.numTris) {
-          selectedGeo = d;
-          break;
-        }
-        globalTriIdx -= d.numTris;
-      }
-      
-      const { posAttr, normAttr, indexAttr } = selectedGeo;
-      const triIdx = globalTriIdx;
-
-      let a, b, c;
-      if (indexAttr) {
-        a = indexAttr.getX(triIdx * 3);
-        b = indexAttr.getX(triIdx * 3 + 1);
-        c = indexAttr.getX(triIdx * 3 + 2);
-      } else {
-        a = triIdx * 3;
-        b = triIdx * 3 + 1;
-        c = triIdx * 3 + 2;
-      }
-      
-      let u = Math.random();
-      let v = Math.random();
-      if (u + v > 1) {
-        u = 1 - u;
-        v = 1 - v;
-      }
-      const w = 1 - u - v;
-
-      const px = posAttr.getX(a)*u + posAttr.getX(b)*v + posAttr.getX(c)*w;
-      const py = posAttr.getY(a)*u + posAttr.getY(b)*v + posAttr.getY(c)*w;
-      const pz = posAttr.getZ(a)*u + posAttr.getZ(b)*v + posAttr.getZ(c)*w;
-      
-      const nx = normAttr.getX(a)*u + normAttr.getX(b)*v + normAttr.getX(c)*w;
-      const ny = normAttr.getY(a)*u + normAttr.getY(b)*v + normAttr.getY(c)*w;
-      const nz = normAttr.getZ(a)*u + normAttr.getZ(b)*v + normAttr.getZ(c)*w;
-      const normal = new THREE.Vector3(nx, ny, nz).normalize();
-
-      // Push inwards volumetrically (0 = surface, 1 = deep)
-      // Skew towards surface for better cortical definition
-      const depth = Math.pow(Math.random(), 2.0); 
-      const maxDepth = 0.8; 
-      const pushDist = depth * maxDepth;
-
-      const pos = new THREE.Vector3(
-        px - normal.x * pushDist,
-        py - normal.y * pushDist,
-        pz - normal.z * pushDist
-      );
-
-      // Protect against generating points bridging deep inside the longitudinal fissure
-      if (Math.abs(pos.x) < 0.1 && depth > 0.2 && pos.y > 0) return null;
-
-      return { pos, depth };
-    };
-
-    // Generate 5000 points
-    let attempts = 0;
-    while (arr.length < 5000 && attempts < 150000) {
-      attempts++;
-      const p = sampleVolumetricPoint();
-      if (p) arr.push(p);
-    }
-
-    const numNodes = arr.length;
-    const lines = [];
-    const adj = Array.from({ length: numNodes }, () => []);
-    
-    // Sort for nearest neighbor optimization
-    arr.sort((a, b) => a.pos.x - b.pos.x);
-
-    const maxDist = 0.18; 
-    const maxDistSq = maxDist * maxDist;
-
-    for (let i = 0; i < numNodes; i++) {
-      const p1 = arr[i].pos;
-      let conns = 0;
-      
-      for (let j = i + 1; j < numNodes; j++) {
-        const p2 = arr[j].pos;
-        if (p2.x - p1.x > maxDist) break;
-        
-        // Prevent cross-fissure connections
-        if (p1.x * p2.x < 0 && Math.abs(p1.x - p2.x) > 0.1 && p1.y > 0) continue; 
-        
-        if (p1.distanceToSquared(p2) < maxDistSq) {
-          lines.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
-          lines.push(i, j);
-          adj[i].push(j);
-          adj[j].push(i);
-          conns++;
-          if (conns >= 4) break; 
-        }
-      }
-    }
-    
-    // Geometry Data
-    const posArray = new Float32Array(numNodes * 3);
-    const colArray = new Float32Array(numNodes * 3);
-    
-    arr.forEach((node, i) => {
-      posArray[i*3] = node.pos.x;
-      posArray[i*3+1] = node.pos.y;
-      posArray[i*3+2] = node.pos.z;
-      
-      const c = new THREE.Color();
-      // Outer neurons are bright cyan, deep are dark blue
-      const surfaceFactor = Math.pow(Math.max(0, 1.0 - node.depth), 2.5);
-      c.copy(deepBlue).lerp(baseCyan, surfaceFactor * 0.85);
-      
-      colArray[i*3] = c.r;
-      colArray[i*3+1] = c.g;
-      colArray[i*3+2] = c.b;
-      node.color = c;
-    });
-
-    const finalLines = new Float32Array((lines.length / 8) * 6);
-    const finalLineCols = new Float32Array((lines.length / 8) * 6);
-    
-    let lIdx = 0;
-    for (let i = 0; i < lines.length; i += 8) {
-      finalLines[lIdx*3] = lines[i];
-      finalLines[lIdx*3+1] = lines[i+1];
-      finalLines[lIdx*3+2] = lines[i+2];
-      finalLines[lIdx*3+3] = lines[i+3];
-      finalLines[lIdx*3+4] = lines[i+4];
-      finalLines[lIdx*3+5] = lines[i+5];
-      
-      const n1 = arr[lines[i+6]].color;
-      const n2 = arr[lines[i+7]].color;
-      
-      finalLineCols[lIdx*3] = n1.r;
-      finalLineCols[lIdx*3+1] = n1.g;
-      finalLineCols[lIdx*3+2] = n1.b;
-      finalLineCols[lIdx*3+3] = n2.r;
-      finalLineCols[lIdx*3+4] = n2.g;
-      finalLineCols[lIdx*3+5] = n2.b;
-      
-      lIdx += 2;
-    }
-
-    return { 
-      positions: posArray, 
-      linePositions: finalLines,
-      nodeColors: colArray,
-      lineColors: finalLineCols,
-      nodeData: arr,
-      adjacency: adj
-    };
-  }, [brainGeometries]);
-
-  // 3. AI SIGNALS
-  const numSignals = 30; 
-  const signals = useRef(
-    Array.from({ length: numSignals }, () => ({
-      current: 0,
-      next: -1,
-      progress: 0,
-      speed: 0.03 + Math.random() * 0.05
-    }))
-  ).current;
-
-  // Setup signals once nodeData loads
-  useEffect(() => {
-    if (nodeData.length > 0) {
-      signals.forEach(sig => {
-        sig.current = Math.floor(Math.random() * nodeData.length);
-        sig.next = -1;
-      });
-    }
-  }, [nodeData, signals]);
-
   useFrame((state, delta) => {
-    if (loadError || !brainGeometries) return;
-    
-    const time = state.clock.getElapsedTime();
-    
-    if (group.current) {
-      // Keep only a slow cinematic idle rotation, remove pointer override so PresentationControls can handle 360 drag
-      group.current.rotation.y = time * 0.05; 
-      group.current.position.set(0.1, 0, -2.5);
-    }
-    
-    if (coreRef.current) {
-      coreRef.current.scale.setScalar(1 + Math.sin(time * 12) * 0.03);
-      coreRef.current.rotation.y += delta;
+    const elapsed = state.clock.getElapsedTime();
+    const speedBoost = aiActive ? 2.0 : 1;
+
+    if (root.current) {
+      const targetRotY = elapsed * 0.12 * speedBoost + pointer.current.x * 0.38;
+      const targetRotX = Math.sin(elapsed * 0.25) * 0.12 - pointer.current.y * 0.22;
+      root.current.rotation.y = THREE.MathUtils.lerp(root.current.rotation.y, targetRotY, 1 - Math.exp(-delta * 3));
+      root.current.rotation.x = THREE.MathUtils.lerp(root.current.rotation.x, targetRotX, 1 - Math.exp(-delta * 3));
+      root.current.position.y = 0.12 + Math.sin(elapsed * 0.85) * 0.08;
     }
 
-    if (debugMode === 'FULL' && nodeData.length > 0) {
-      signals.forEach((sig, i) => {
-        if (sig.next === -1) {
-          const neighbors = adjacency[sig.current];
-          if (neighbors && neighbors.length > 0) {
-            sig.next = neighbors[Math.floor(Math.random() * neighbors.length)];
-          } else {
-            sig.current = Math.floor(Math.random() * nodeData.length);
-            sig.next = -1;
-            return;
-          }
-        }
+    if (innerCore.current) {
+      const breathe = 1 + Math.sin(elapsed * (aiActive ? 5.0 : 2.1)) * (aiActive ? 0.08 : 0.04);
+      innerCore.current.scale.setScalar(breathe);
+      innerCore.current.rotation.y -= delta * 0.35 * speedBoost;
+      innerCore.current.rotation.z += delta * 0.18 * speedBoost;
+    }
 
-        sig.progress += sig.speed;
-        let currentPos = nodeData[sig.current].pos;
-        let nextPos = nodeData[sig.next].pos;
-        
-        if (sig.progress >= 1.0) {
-          sig.progress = 0;
-          sig.current = sig.next;
-          sig.next = -1;
-          currentPos = nextPos;
-        }
+    if (outerShell.current) {
+      outerShell.current.rotation.x += delta * 0.14 * speedBoost;
+      outerShell.current.rotation.y += delta * 0.22 * speedBoost;
+    }
 
-        dummy.position.copy(currentPos).lerp(nextPos, sig.progress);
-        
-        const pulse = Math.pow(Math.sin(sig.progress * Math.PI), 4);
-        const scale = 0.1 + pulse * 1.5;
-        dummy.scale.setScalar(scale);
+    if (ringA.current) {
+      ringA.current.rotation.z += delta * 0.22 * speedBoost;
+      ringA.current.rotation.x = Math.PI / 3 + Math.sin(elapsed * 0.4) * 0.15;
+    }
+
+    if (ringB.current) {
+      ringB.current.rotation.z -= delta * 0.17 * speedBoost;
+      ringB.current.rotation.y = -Math.PI / 4 + Math.cos(elapsed * 0.35) * 0.15;
+    }
+
+    if (pulseMesh.current && edges.length > 0) {
+      pulses.forEach((pulse, idx) => {
+        pulse.progress += delta * pulse.speed * speedBoost;
+        if (pulse.progress >= 1) {
+          pulse.progress = 0;
+          pulse.edgeIndex = (pulse.edgeIndex + 7) % edges.length;
+        }
+        const [from, to] = edges[pulse.edgeIndex];
+        dummy.position.lerpVectors(from, to, pulse.progress);
+        const arcScale = Math.sin(pulse.progress * Math.PI) * (aiActive ? 1.4 : 1.0);
+        dummy.scale.setScalar(Math.max(0.15, arcScale));
         dummy.updateMatrix();
-        
-        if (signalMeshRef.current) {
-          signalMeshRef.current.setMatrixAt(i, dummy.matrix);
-        }
+        pulseMesh.current.setMatrixAt(idx, dummy.matrix);
       });
-      if (signalMeshRef.current) signalMeshRef.current.instanceMatrix.needsUpdate = true;
+      pulseMesh.current.instanceMatrix.needsUpdate = true;
     }
   });
 
-  if (loadError) {
-    return (
-      <Html center>
-        <div style={{ color: '#00ffff', fontFamily: 'monospace', background: 'rgba(0,0,0,0.8)', padding: '1rem', border: '1px solid #00ffff', whiteSpace: 'nowrap' }}>
-          [SYSTEM WARNING]<br/>
-          Human brain anatomical mesh required.<br/>
-          Please provide: /public/models/human-brain.glb<br/><br/>
-          {errorDetails && <span style={{color: '#ff3333'}}>[DEBUG LOG]: {errorDetails}</span>}
-        </div>
-      </Html>
-    );
-  }
-
-  if (!brainGeometries) {
-    return (
-      <Html center>
-        <div style={{ color: '#00aaff', fontFamily: 'monospace', background: 'rgba(0,0,0,0.6)', padding: '1rem', border: '1px solid #00aaff', whiteSpace: 'nowrap' }}>
-          [INITIALIZING NEURAL CORE...]<br/>
-          Parsing Volumetric Mesh Data...<br/>
-          <small>(This may take a few seconds for large models)</small>
-        </div>
-      </Html>
-    );
-  }
+  const lineOpacity = xrayMode ? 0.42 : isLight ? (aiActive ? 0.24 : 0.14) : (aiActive ? 0.36 : 0.2);
+  const coreOpacity = xrayMode ? 0.55 : isLight ? (aiActive ? 0.28 : 0.18) : (aiActive ? 0.45 : 0.28);
 
   return (
-    <PresentationControls
-      global={false} // Allows dragging only when clicking the brain area
-      cursor={true} // Changes cursor to grab
-      snap={false} // Keeps the rotation where the user leaves it
-      speed={1.5}
-      zoom={1}
-      polar={[-Math.PI / 4, Math.PI / 4]} // Limit vertical rotation so they don't get lost
-      azimuth={[-Infinity, Infinity]} // Infinite 360 degree horizontal rotation
-    >
-      <group ref={group}>
-        {/* LAYER 1: OUTER ANATOMICAL CORTEX */}
-        {(debugMode === 'CORTEX' || debugMode === 'FULL' || debugMode === 'INTERNAL') && brainScene && (
-          <primitive object={brainScene} />
-        )}
+    <group ref={root} position={[1.45, 0.12, -1.4]}>
+      <mesh ref={innerCore}>
+        <icosahedronGeometry args={[0.68, 1]} />
+        <meshStandardMaterial
+          color={primaryColor}
+          emissive={primaryColor}
+          emissiveIntensity={aiActive ? 1.6 : 0.9}
+          wireframe
+          transparent
+          opacity={coreOpacity}
+        />
+      </mesh>
 
-      {/* LAYER 2: INTERNAL NEURAL TISSUE */}
-      {(debugMode === 'INTERNAL' || debugMode === 'FULL') && positions && (
-        <group>
-          <points>
-            <bufferGeometry>
-              <bufferAttribute attach="attributes-position" count={nodeData.length} array={positions} itemSize={3} />
-              <bufferAttribute attach="attributes-color" count={nodeData.length} array={nodeColors} itemSize={3} />
-            </bufferGeometry>
-            <pointsMaterial vertexColors size={0.015} transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} />
-          </points>
+      <mesh ref={outerShell}>
+        <octahedronGeometry args={[1.05, 0]} />
+        <meshBasicMaterial
+          color={isLight ? '#475569' : secondaryColor}
+          wireframe
+          transparent
+          opacity={xrayMode ? 0.34 : isLight ? 0.11 : 0.18}
+        />
+      </mesh>
 
-          <lineSegments>
-            <bufferGeometry>
-              <bufferAttribute attach="attributes-position" count={linePositions.length / 3} array={linePositions} itemSize={3} />
-              <bufferAttribute attach="attributes-color" count={lineColors.length / 3} array={lineColors} itemSize={3} />
-            </bufferGeometry>
-            <lineBasicMaterial vertexColors transparent opacity={0.05} blending={THREE.AdditiveBlending} depthWrite={false} />
-          </lineSegments>
-        </group>
-      )}
+      <mesh ref={ringA}>
+        <torusGeometry args={[1.42, 0.008, 12, 96]} />
+        <meshBasicMaterial color={primaryColor} transparent opacity={isLight ? 0.2 : 0.32} />
+      </mesh>
+      <mesh ref={ringB}>
+        <torusGeometry args={[1.78, 0.006, 12, 96]} />
+        <meshBasicMaterial color={isLight ? '#475569' : secondaryColor} transparent opacity={isLight ? 0.15 : 0.26} />
+      </mesh>
 
-      {debugMode === 'FULL' && positions && (
-        <group>
-          <pointLight color={'#ff6600'} intensity={2} distance={2} position={[0, -0.4, -0.2]} />
-          <group ref={coreRef} position={[0, -0.4, -0.2]}>
-            <mesh>
-              <sphereGeometry args={[0.03, 16, 16]} />
-              <meshBasicMaterial color={'#ffffff'} />
-            </mesh>
-            <mesh>
-              <sphereGeometry args={[0.06, 16, 16]} />
-              <meshBasicMaterial color={'#ff8800'} transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} />
-            </mesh>
-            <mesh>
-              <sphereGeometry args={[0.1, 16, 16]} />
-              <meshBasicMaterial color={'#00ffff'} transparent opacity={0.1} blending={THREE.AdditiveBlending} depthWrite={false} />
-            </mesh>
-          </group>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[nodePositions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial
+          color={primaryColor}
+          size={0.072}
+          sizeAttenuation
+          transparent
+          opacity={isLight ? 0.55 : 0.88}
+          depthWrite={false}
+        />
+      </points>
 
-          <instancedMesh ref={signalMeshRef} args={[null, null, numSignals]}>
-            <sphereGeometry args={[0.015, 8, 8]} />
-            <meshBasicMaterial color={'#ffffff'} transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} />
-          </instancedMesh>
-        </group>
-      )}
+      <lineSegments>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[linePositions, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial
+          color={isLight ? '#475569' : secondaryColor}
+          transparent
+          opacity={lineOpacity}
+          depthWrite={false}
+        />
+      </lineSegments>
+
+      <instancedMesh ref={pulseMesh} args={[null, null, pulses.length]}>
+        <sphereGeometry args={[0.028, 8, 8]} />
+        <meshBasicMaterial
+          color={primaryColor}
+          transparent
+          opacity={isLight ? 0.82 : 0.95}
+          depthWrite={false}
+        />
+      </instancedMesh>
     </group>
-    </PresentationControls>
   );
 }
 
-export default function ThreeScene({ theme, pointer, scroll }) {
-  const bgAccent = theme === 'light' ? '#0070f3' : '#00f0ff';
-  const particleColor = theme === 'light' ? '#a0c0e0' : '#00f0ff';
+export default function ThreeScene({ theme, pointer, scroll, aiActive = false, xrayMode = false }) {
+  const isLight = theme === 'light';
+  const primaryColor = isLight ? '#047857' : '#2ef2a0';
+  const secondaryColor = isLight ? '#c2410c' : '#ff7b39';
+  const particleColor = isLight ? '#047857' : '#2ef2a0';
 
   return (
     <>
-      {/* Global Illumination */}
-      <ambientLight intensity={theme === 'light' ? 0.6 : 0.2} />
-      <pointLight position={[4, 4, 5]} intensity={theme === 'light' ? 5 : 4} color={bgAccent} distance={15} />
-      
-      <CameraPath pointer={pointer} scroll={scroll} />
-      <ParticleField color={particleColor} />
-      
-      {/* The Cinematic Brain */}
-      <BiologicalNeuralBrain pointer={pointer} />
+      <ambientLight intensity={isLight ? 0.72 : 0.28} />
+      <pointLight position={[4, 4, 5]} intensity={isLight ? 2.5 : 4.6} color={primaryColor} distance={18} />
+      <pointLight position={[-5, -3, 2]} intensity={isLight ? 1.2 : 2.8} color={secondaryColor} distance={16} />
 
-      {/* Post-Processing Pipeline for Cinematic Bloom */}
-      <EffectComposer disableNormalPass>
-        <Bloom luminanceThreshold={0.15} luminanceSmoothing={0.9} height={300} opacity={1.5} />
-      </EffectComposer>
+      <CameraPath pointer={pointer} scroll={scroll} />
+      <NeuralWaveTerrain
+        primaryColor={primaryColor}
+        secondaryColor={secondaryColor}
+        pointer={pointer}
+        aiActive={aiActive}
+        xrayMode={xrayMode}
+        isLight={isLight}
+      />
+      <SynapticArcs
+        primaryColor={primaryColor}
+        secondaryColor={secondaryColor}
+        aiActive={aiActive}
+        isLight={isLight}
+      />
+      <ParticleField color={particleColor} opacity={isLight ? 0.22 : 0.34} isLight={isLight} />
+      <NeuralCore
+        primaryColor={primaryColor}
+        secondaryColor={secondaryColor}
+        pointer={pointer}
+        aiActive={aiActive}
+        xrayMode={xrayMode}
+        isLight={isLight}
+      />
+
+      {!isLight && (
+        <EffectComposer disableNormalPass>
+          <Bloom
+            luminanceThreshold={0.22}
+            luminanceSmoothing={0.85}
+            height={280}
+            opacity={1.15}
+          />
+        </EffectComposer>
+      )}
     </>
   );
 }

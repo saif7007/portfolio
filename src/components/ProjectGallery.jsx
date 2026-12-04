@@ -1,147 +1,240 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, X, Maximize2 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, Maximize2, Pause, Play, X } from 'lucide-react';
 
-export default function ProjectGallery({ images, altPrefix }) {
+export default function ProjectGallery({ images = [], captions = [], altPrefix }) {
+  const shouldReduceMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
 
-  // If no images, return a placeholder
-  if (!images || images.length === 0) {
-    return <div className="project-visual-placeholder"></div>;
-  }
-
-  const openLightbox = () => {
+  const openLightbox = useCallback(() => {
+    if (images.length === 0) return;
     setIsOpen(true);
-    document.body.style.overflow = 'hidden'; // Prevent scrolling
-  };
+    document.body.style.overflow = 'hidden';
+  }, [images.length]);
 
   const closeLightbox = useCallback(() => {
     setIsOpen(false);
-    document.body.style.overflow = 'auto'; // Restore scrolling
+    document.body.style.overflow = 'auto';
   }, []);
 
-  const nextImage = useCallback((e) => {
-    if (e) e.stopPropagation();
-    setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
-  }, [images.length]);
+  const nextImage = useCallback(
+    (event) => {
+      if (event) event.stopPropagation();
+      if (images.length === 0) return;
+      setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+    },
+    [images.length],
+  );
 
-  const prevImage = useCallback((e) => {
-    if (e) e.stopPropagation();
-    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-  }, [images.length]);
+  const prevImage = useCallback(
+    (event) => {
+      if (event) event.stopPropagation();
+      if (images.length === 0) return;
+      setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+    },
+    [images.length],
+  );
 
-  // Keyboard navigation
+  // Auto-play cinema reel on thumbnail when lightbox is closed
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (!isOpen) return;
-      if (e.key === 'Escape') closeLightbox();
-      if (e.key === 'ArrowRight') nextImage();
-      if (e.key === 'ArrowLeft') prevImage();
-    };
+    if (shouldReduceMotion || !isPlaying || isOpen || images.length <= 1) return undefined;
+    const timer = window.setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % images.length);
+    }, 3400);
+    return () => window.clearInterval(timer);
+  }, [shouldReduceMotion, isPlaying, isOpen, images.length]);
 
+  // Keyboard navigation in lightbox
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') closeLightbox();
+      if (event.key === 'ArrowRight') nextImage();
+      if (event.key === 'ArrowLeft') prevImage();
+    };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, closeLightbox, nextImage, prevImage]);
 
-  // Swipe handling for framer motion
-  const handleDragEnd = (e, { offset, velocity }) => {
-    const swipe = swipePower(offset.x, velocity.x);
+  useEffect(() => () => {
+    document.body.style.overflow = 'auto';
+  }, []);
 
-    if (swipe < -swipeConfidenceThreshold) {
+  if (!images || images.length === 0) {
+    return <div className="project-visual-placeholder" />;
+  }
+
+  const activeCaption = captions[currentIndex] || `Screen ${currentIndex + 1}`;
+
+  const handleThumbnailKeyDown = (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openLightbox();
+    }
+  };
+
+  const handleDragEnd = (_event, { offset, velocity }) => {
+    const swipe = Math.abs(offset.x) * velocity.x;
+    if (swipe < -10000) {
       nextImage();
-    } else if (swipe > swipeConfidenceThreshold) {
+    } else if (swipe > 10000) {
       prevImage();
     }
   };
 
-  const swipeConfidenceThreshold = 10000;
-  const swipePower = (offset, velocity) => {
-    return Math.abs(offset) * velocity;
-  };
-
   return (
     <>
-      {/* Thumbnail */}
-      <div className="project-gallery-thumbnail" onClick={openLightbox}>
-        {images.length > 1 ? (
-          <div className="thumbnail-stack">
-            {images.slice(0, 3).map((img, idx) => (
-              <img
+      <div className="reel-frame">
+        <div className="reel-topbar">
+          <div className="reel-status">
+            <span className={isPlaying && !shouldReduceMotion ? 'reel-rec-dot is-live' : 'reel-rec-dot'} aria-hidden="true" />
+            <span className="reel-caption">{activeCaption}</span>
+          </div>
+          <div className="reel-controls">
+            {images.length > 1 && (
+              <button
+                type="button"
+                className="reel-ctrl-btn"
+                onClick={() => setIsPlaying((prev) => !prev)}
+                aria-label={isPlaying ? 'Pause screenshot reel' : 'Play screenshot reel'}
+                title={isPlaying ? 'Pause reel' : 'Play reel'}
+              >
+                {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+              </button>
+            )}
+            <button
+              type="button"
+              className="reel-ctrl-btn"
+              onClick={openLightbox}
+              aria-label={`Expand ${altPrefix} gallery`}
+              title="Fullscreen view"
+            >
+              <Maximize2 size={13} />
+            </button>
+          </div>
+        </div>
+
+        <div
+          className="reel-viewport"
+          role="button"
+          tabIndex={0}
+          onClick={openLightbox}
+          onKeyDown={handleThumbnailKeyDown}
+          aria-label={`Open ${altPrefix} fullscreen preview (${currentIndex + 1} of ${images.length})`}
+        >
+          <AnimatePresence mode="wait">
+            <motion.img
+              key={currentIndex}
+              src={images[currentIndex]}
+              alt={`${altPrefix} — ${activeCaption}`}
+              className="reel-image"
+              loading="lazy"
+              decoding="async"
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 1.02 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+              transition={{ duration: 0.35 }}
+            />
+          </AnimatePresence>
+
+          <div className="reel-hover-hint">
+            <Maximize2 size={18} aria-hidden="true" />
+            <span>Expand {currentIndex + 1}/{images.length}</span>
+          </div>
+        </div>
+
+        {images.length > 1 && (
+          <div className="reel-scrubber" role="tablist" aria-label="Select preview frame">
+            {images.map((_, idx) => (
+              <button
                 key={idx}
-                src={img}
-                alt={`${altPrefix} preview layer ${idx}`}
-                className={`project-image stack-layer layer-${idx}`}
-              />
+                type="button"
+                role="tab"
+                aria-selected={currentIndex === idx}
+                aria-label={`Frame ${idx + 1}: ${captions[idx] || `Screen ${idx + 1}`}`}
+                className={currentIndex === idx ? 'reel-progress-seg is-active' : 'reel-progress-seg'}
+                onClick={() => setCurrentIndex(idx)}
+              >
+                <span className="reel-progress-fill" />
+              </button>
             ))}
           </div>
-        ) : (
-          <img 
-            src={images[0]} 
-            alt={`${altPrefix} preview`} 
-            className="project-image" 
-          />
         )}
-        <div className="gallery-overlay">
-          <Maximize2 size={32} className="expand-icon" />
-          {images.length > 1 && (
-            <span className="image-count">1 of {images.length}</span>
-          )}
-        </div>
       </div>
 
-      {/* Fullscreen Lightbox Modal (Portaled to body to escape transform clipping) */}
-      {isOpen && typeof document !== 'undefined' && createPortal(
+      {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
-          <motion.div
-            className="lightbox-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            onClick={closeLightbox}
-          >
-            <button className="lightbox-close" onClick={closeLightbox} aria-label="Close gallery">
-              <X size={28} />
-            </button>
+          {isOpen && (
+            <motion.div
+              className="lightbox-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              onClick={closeLightbox}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${altPrefix} gallery`}
+            >
+              <button
+                type="button"
+                className="lightbox-close"
+                onClick={closeLightbox}
+                aria-label="Close gallery"
+              >
+                <X size={26} />
+              </button>
 
-            {images.length > 1 && (
-              <>
-                <button className="lightbox-nav nav-left" onClick={prevImage} aria-label="Previous image">
-                  <ChevronLeft size={36} />
-                </button>
-                <button className="lightbox-nav nav-right" onClick={nextImage} aria-label="Next image">
-                  <ChevronRight size={36} />
-                </button>
-                
-                <div className="lightbox-counter">
-                  {currentIndex + 1} / {images.length}
-                </div>
-              </>
-            )}
+              {images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className="lightbox-nav nav-left"
+                    onClick={prevImage}
+                    aria-label="Previous image"
+                  >
+                    <ChevronLeft size={34} />
+                  </button>
+                  <button
+                    type="button"
+                    className="lightbox-nav nav-right"
+                    onClick={nextImage}
+                    aria-label="Next image"
+                  >
+                    <ChevronRight size={34} />
+                  </button>
 
-            <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={currentIndex}
-                  src={images[currentIndex]}
-                  alt={`${altPrefix} full screenshot ${currentIndex + 1}`}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.2 }}
-                  drag={images.length > 1 ? "x" : false}
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={1}
-                  onDragEnd={handleDragEnd}
-                  className="lightbox-image"
-                />
-              </AnimatePresence>
-            </div>
-          </motion.div>
+                  <div className="lightbox-counter">
+                    {currentIndex + 1} / {images.length} · {activeCaption}
+                  </div>
+                </>
+              )}
+
+              <div className="lightbox-content" onClick={(event) => event.stopPropagation()}>
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={currentIndex}
+                    src={images[currentIndex]}
+                    alt={`${altPrefix} full screenshot ${currentIndex + 1}`}
+                    initial={shouldReduceMotion ? false : { opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={shouldReduceMotion ? undefined : { opacity: 0, x: -20 }}
+                    transition={{ duration: 0.2 }}
+                    drag={images.length > 1 ? 'x' : false}
+                    dragConstraints={{ left: 0, right: 0 }}
+                    dragElastic={1}
+                    onDragEnd={handleDragEnd}
+                    className="lightbox-image"
+                  />
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
         </AnimatePresence>,
-        document.body
+        document.body,
       )}
     </>
   );

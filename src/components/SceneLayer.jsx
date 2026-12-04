@@ -37,14 +37,14 @@ function useScenePreference() {
   return enabled;
 }
 
-export default function SceneLayer({ theme }) {
+export default function SceneLayer({ theme, aiActive, xrayMode }) {
   const enabled = useScenePreference();
   const pointer = useRef({ x: 0, y: 0 });
   const scroll = useRef(0);
 
   useEffect(() => {
     const updatePointer = (event) => {
-      pointer.current.x = event.clientX / window.innerWidth * 2 - 1;
+      pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = -(event.clientY / window.innerHeight) * 2 + 1;
     };
 
@@ -72,13 +72,19 @@ export default function SceneLayer({ theme }) {
   return (
     <div className="scene-layer" aria-hidden="true">
       <Canvas
-        camera={{ position: [0, 0, 6.2], fov: 44, near: 0.1, far: 50 }}
+        camera={{ position: [0.15, 0.25, 6.4], fov: 44, near: 0.1, far: 60 }}
         dpr={[1, 1.5]}
         gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
         performance={{ min: 0.55, debounce: 300 }}
       >
         <Suspense fallback={null}>
-          <ThreeScene theme={theme} pointer={pointer} scroll={scroll} />
+          <ThreeScene
+            theme={theme}
+            pointer={pointer}
+            scroll={scroll}
+            aiActive={aiActive}
+            xrayMode={xrayMode}
+          />
         </Suspense>
       </Canvas>
     </div>

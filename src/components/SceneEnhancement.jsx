@@ -2,13 +2,13 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 
 const SceneLayer = lazy(() => import('./SceneLayer'));
 
-export default function SceneEnhancement({ theme }) {
+export default function SceneEnhancement({ theme, aiActive, xrayMode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const loadScene = () => setReady(true);
-    const idleCallback = window.requestIdleCallback?.(loadScene, { timeout: 1800 });
-    const timeout = idleCallback === undefined ? window.setTimeout(loadScene, 900) : undefined;
+    const idleCallback = window.requestIdleCallback?.(loadScene, { timeout: 1400 });
+    const timeout = idleCallback === undefined ? window.setTimeout(loadScene, 700) : undefined;
 
     return () => {
       if (idleCallback !== undefined) window.cancelIdleCallback?.(idleCallback);
@@ -18,5 +18,9 @@ export default function SceneEnhancement({ theme }) {
 
   if (!ready) return null;
 
-  return <Suspense fallback={null}><SceneLayer theme={theme} /></Suspense>;
+  return (
+    <Suspense fallback={null}>
+      <SceneLayer theme={theme} aiActive={aiActive} xrayMode={xrayMode} />
+    </Suspense>
+  );
 }
