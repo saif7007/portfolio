@@ -1,8 +1,47 @@
+import { useState, useEffect } from 'react';
 import { ArrowDownRight, ArrowUpRight, FileText, Sparkles } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 
 export default function Hero({ onExplore }) {
   const shouldReduceMotion = useReducedMotion();
+  const [visitorInfo, setVisitorInfo] = useState({ loc: 'Scanning...', ip: 'Scanning...', os: 'Scanning...' });
+  const [scanStep, setScanStep] = useState(0);
+
+  useEffect(() => {
+    // Basic OS detection
+    const ua = navigator.userAgent;
+    let os = 'Unknown System';
+    if (ua.indexOf('Win') !== -1) os = 'Windows';
+    if (ua.indexOf('Mac') !== -1) os = 'MacOS';
+    if (ua.indexOf('Linux') !== -1) os = 'Linux';
+    if (ua.indexOf('Android') !== -1) os = 'Android';
+    if (ua.indexOf('like Mac') !== -1) os = 'iOS';
+    
+    // Fetch Location and IP
+    fetch('https://ipapi.co/json/')
+      .then(res => res.json())
+      .then(data => {
+        setVisitorInfo({
+          loc: `${data.city || 'Unknown'}, ${data.country_name || 'Earth'}`,
+          ip: data.ip || 'Hidden',
+          os: os
+        });
+      })
+      .catch(() => {
+        setVisitorInfo({ loc: 'Encrypted', ip: 'Encrypted', os: os });
+      });
+
+    // Sequence the AI scanning animation
+    const timers = [
+      setTimeout(() => setScanStep(1), 1000), // Init
+      setTimeout(() => setScanStep(2), 2200), // Network
+      setTimeout(() => setScanStep(3), 3200), // System
+      setTimeout(() => setScanStep(4), 4500)  // Complete
+    ];
+
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
   const enter = (y, delay = 0) => ({
     initial: shouldReduceMotion ? false : { opacity: 0, y },
     animate: { opacity: 1, y: 0 },
@@ -61,25 +100,35 @@ export default function Hero({ onExplore }) {
             <span className="widget-dot" />
             <span className="widget-dot" />
           </div>
-          <span className="widget-title">sys_status.sh</span>
+          <span className="widget-title">neural_scan.sh</span>
         </div>
-        <div className="widget-body">
-          <div className="widget-row">
-            <span className="widget-label">Status:</span>
-            <span className="widget-value">Online & Available</span>
-          </div>
-          <div className="widget-row">
-            <span className="widget-label">Role:</span>
-            <span className="widget-value">Full-stack Developer</span>
-          </div>
-          <div className="widget-row">
-            <span className="widget-label">Core Stack:</span>
-            <span className="widget-value">React, Node.js, MongoDB</span>
-          </div>
-          <div className="widget-row">
-            <span className="widget-label">Location:</span>
-            <span className="widget-value">Delhi, India</span>
-          </div>
+        <div className="widget-body" style={{ minHeight: '170px' }}>
+          
+          {scanStep === 0 && <div className="widget-row" style={{ color: 'var(--accent-color)' }}>{'>'} WAKING NEURAL LINK...</div>}
+          
+          {scanStep >= 1 && <div className="widget-row" style={{ color: 'var(--text-secondary)' }}>{'>'} VISITOR DETECTED. ANALYZING...</div>}
+          
+          {scanStep >= 2 && (
+            <div className="widget-row">
+              <span className="widget-label">Origin:</span>
+              <span className="widget-value">{visitorInfo.loc} (IP: {visitorInfo.ip})</span>
+            </div>
+          )}
+          
+          {scanStep >= 3 && (
+            <div className="widget-row">
+              <span className="widget-label">System:</span>
+              <span className="widget-value">{visitorInfo.os} Client</span>
+            </div>
+          )}
+          
+          {scanStep >= 4 && (
+            <div className="widget-row">
+              <span className="widget-label">Threat:</span>
+              <span className="widget-value" style={{ color: '#27C93F' }}>Zero. Human visitor authorized.</span>
+            </div>
+          )}
+
           <div className="terminal-rule" style={{ margin: '1.5rem 0', background: 'var(--card-border)', height: '1px' }} />
           <div className="social-links" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
             <a href="https://github.com/saif7007" target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', textDecoration: 'none' }}>
