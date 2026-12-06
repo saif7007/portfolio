@@ -43,7 +43,7 @@ export const PORTFOLIO_SCHEMA = {
       name: 'Hotel Management Dashboard',
       stack: ['React', 'Node.js', 'Express', 'MongoDB', 'REST API'],
       repo: 'https://github.com/saif7007/Hotel-management',
-      live: 'https://hotel-management-uvvw.onrender.com/',
+      live: 'https://hotel-management-sg.onrender.com/',
     },
     {
       id: 'traxx',

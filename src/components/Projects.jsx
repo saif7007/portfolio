@@ -53,7 +53,7 @@ const projects = [
       'Engineered the end-to-end React UI, Node/Express REST services, and MongoDB persistence for real-time operational clarity.',
     signals: ['React', 'Node.js', 'Express', 'MongoDB', 'REST API'],
     repo: 'https://github.com/saif7007/Hotel-management',
-    live: 'https://hotel-management-uvvw.onrender.com/',
+    live: 'https://hotel-management-sg.onrender.com/',
     images: [hotel1, hotel2, hotel3, hotel4, hotel5],
     captions: [
       '01 · Live Operations Overview',
