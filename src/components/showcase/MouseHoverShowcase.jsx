@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ArrowUpRight, Check, Code2, Copy, MousePointerClick, Sparkles } from 'lucide-react';
+import { ArrowUpRight, MousePointerClick, Sparkles } from 'lucide-react';
+import ComponentCardGrid from './ComponentCardGrid';
 
 function TiltGlareDemo() {
   const cardRef = useRef(null);
@@ -188,6 +189,71 @@ function ParallaxLayersDemo() {
   );
 }
 
+function HoloFoilDemo() {
+  const [foil, setFoil] = useState({ x: 50, y: 50, angle: 120, active: false });
+
+  const handleMove = (event) => {
+    const r = event.currentTarget.getBoundingClientRect();
+    const px = ((event.clientX - r.left) / r.width) * 100;
+    const py = ((event.clientY - r.top) / r.height) * 100;
+    const angle = Math.round(90 + (px - 50) * 1.4);
+    setFoil({ x: px, y: py, angle, active: true });
+  };
+
+  return (
+    <div
+      className={foil.active ? 'holo-foil-card is-active' : 'holo-foil-card'}
+      onMouseMove={handleMove}
+      onMouseLeave={() => setFoil((prev) => ({ ...prev, active: false }))}
+      style={{
+        '--hx': `${foil.x}%`,
+        '--hy': `${foil.y}%`,
+        '--ha': `${foil.angle}deg`,
+      }}
+    >
+      <div className="holo-sheen" aria-hidden="true" />
+      <span className="demo-badge">PRISM FOIL</span>
+      <strong>Holographic Surface</strong>
+      <p>Dynamic multi-stop spectral sheen tracking pointer angle.</p>
+    </div>
+  );
+}
+
+function CursorLensDemo() {
+  const [lens, setLens] = useState({ x: 50, y: 50, active: false });
+
+  const handleMove = (event) => {
+    const r = event.currentTarget.getBoundingClientRect();
+    setLens({
+      x: ((event.clientX - r.left) / r.width) * 100,
+      y: ((event.clientY - r.top) / r.height) * 100,
+      active: true,
+    });
+  };
+
+  return (
+    <div
+      className="cursor-lens-box"
+      onMouseMove={handleMove}
+      onMouseLeave={() => setLens((prev) => ({ ...prev, active: false }))}
+    >
+      <div className="lens-blurred-layer" aria-hidden="true">
+        <span>AUTH_TOKEN // VERIFIED_PROD_READY</span>
+        <small>Move cursor to sharpen hidden telemetry</small>
+      </div>
+      <div
+        className="lens-sharp-layer"
+        style={{
+          clipPath: lens.active ? `circle(44px at ${lens.x}% ${lens.y}%)` : 'circle(0px at 50% 50%)',
+        }}
+      >
+        <span>AUTH_TOKEN // VERIFIED_PROD_READY</span>
+        <small>Clip-path spotlight lens decoded</small>
+      </div>
+    </div>
+  );
+}
+
 const HOVER_VARIANTS = [
   {
     id: 'tilt',
@@ -261,61 +327,26 @@ const HOVER_VARIANTS = [
     code: `// Multiply normalized cursor offset (-0.5..0.5) by layer depth factor
 style={{ transform: \`translate3d(\${x * depth}px, \${y * depth}px, 0)\` }}`,
   },
+  {
+    id: 'holo',
+    title: '07 · Holographic Foil Card',
+    tag: 'Spectral Gradient',
+    Component: HoloFoilDemo,
+    code: `.holo-sheen {
+  background: linear-gradient(var(--ha), transparent 20%, rgba(46,242,160,0.28) 45%, rgba(255,123,57,0.28) 65%, transparent 85%);
+  mix-blend-mode: overlay;
+}`,
+  },
+  {
+    id: 'lens',
+    title: '08 · Cursor Lens Decoder',
+    tag: 'Clip-Path Reveal',
+    Component: CursorLensDemo,
+    code: `// Sharp overlay masked by CSS clip-path circle at cursor %
+style={{ clipPath: \`circle(44px at \${x}% \${y}%)\` }}`,
+  },
 ];
 
 export default function MouseHoverShowcase() {
-  const [openCodeId, setOpenCodeId] = useState(null);
-  const [copiedId, setCopiedId] = useState(null);
-
-  const copySnippet = async (id, code) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedId(id);
-      window.setTimeout(() => setCopiedId(null), 1600);
-    } catch {
-      // Clipboard fallback ignored
-    }
-  };
-
-  return (
-    <div className="showcase-grid">
-      {HOVER_VARIANTS.map(({ id, title, tag, Component, code }) => (
-        <article className="bento-card showcase-card" key={id}>
-          <div className="showcase-card-head">
-            <div>
-              <span className="showcase-tag">{tag}</span>
-              <h3>{title}</h3>
-            </div>
-            <div className="showcase-card-actions">
-              <button
-                type="button"
-                className="showcase-icon-btn"
-                onClick={() => setOpenCodeId((prev) => (prev === id ? null : id))}
-                aria-expanded={openCodeId === id}
-                title="Toggle code snippet"
-              >
-                <Code2 size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="showcase-icon-btn"
-                onClick={() => copySnippet(id, code)}
-                title="Copy reusable code"
-              >
-                {copiedId === id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              </button>
-            </div>
-          </div>
-
-          <div className="showcase-stage">
-            <Component />
-          </div>
-
-          {openCodeId === id && (
-            <pre className="showcase-code-drawer">{code}</pre>
-          )}
-        </article>
-      ))}
-    </div>
-  );
+  return <ComponentCardGrid items={HOVER_VARIANTS} />;
 }

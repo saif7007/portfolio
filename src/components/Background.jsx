@@ -185,7 +185,7 @@ export default function Background() {
       <div className="section-heading-row sandbox-top-row">
         <div>
           <div className="section-kicker">
-            <span>06</span> // Live AI Operations &amp; Chaos Sandbox
+            <span>05</span> // Live AI Operations &amp; Chaos Sandbox
           </div>
           <h2 id="background-title">
             Stress-test how AI &amp; code<br />

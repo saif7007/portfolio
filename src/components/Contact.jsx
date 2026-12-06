@@ -73,7 +73,7 @@ export default function Contact({ prefill }) {
       >
         <div className="contact-info">
           <div className="section-kicker">
-            <span>07</span> // AI Dispatch & Contact
+            <span>06</span> // AI Dispatch & Contact
           </div>
           <h2 id="contact-title">
             Let&apos;s build something<br />

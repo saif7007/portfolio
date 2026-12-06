@@ -1,35 +1,88 @@
 import { useState } from 'react';
-import { Layers, MousePointer2, PanelLeft } from 'lucide-react';
+import { ArrowLeft, Bot, Layers, MousePointer2, PanelLeft, Sliders, Sparkles } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import MouseHoverShowcase from './showcase/MouseHoverShowcase';
 import SideMenuShowcase from './showcase/SideMenuShowcase';
+import AiMicroShowcase from './showcase/AiMicroShowcase';
+import CreativeControlsShowcase from './showcase/CreativeControlsShowcase';
+import CreativeCanvasShowcase from './showcase/CreativeCanvasShowcase';
 
-export default function InteractiveDesigns() {
+// Add new UI component categories here in the future; tabs & counts update automatically.
+const COMPONENT_CATEGORIES = [
+  {
+    id: 'hover',
+    label: 'Mouse Hover Effects',
+    badge: '01 // MOUSE HOVER EFFECTS',
+    note: '3D tilt, magnetic pull, spotlight borders, entry ripples, kinetic sweeps, parallax, prism foil & decoder lens',
+    count: 8,
+    icon: MousePointer2,
+    Component: MouseHoverShowcase,
+  },
+  {
+    id: 'menus',
+    label: 'Side Menu Patterns',
+    badge: '02 // SIDE MENU PATTERNS',
+    note: 'Collapsible icon rails, floating docks, accordions, search nav, dual-pane switcher & fluid spring rail',
+    count: 6,
+    icon: PanelLeft,
+    Component: SideMenuShowcase,
+  },
+  {
+    id: 'ai-micro',
+    label: 'AI & Micro-Interactions',
+    badge: '03 // AI & MICRO-INTERACTIONS',
+    note: 'Hold-to-confirm guardrails, rolling odometer tickers, AI thinking stream & morphing dynamic pill',
+    count: 4,
+    icon: Bot,
+    Component: AiMicroShowcase,
+  },
+  {
+    id: 'controls',
+    label: 'Creative Controls',
+    badge: '04 // CREATIVE CONTROLS & SLIDERS',
+    note: 'Orbital radial action menu, before/after split comparator, spring segmented switch & CLI flag builder',
+    count: 4,
+    icon: Sliders,
+    Component: CreativeControlsShowcase,
+  },
+  {
+    id: 'canvas-fx',
+    label: 'Canvas & Creative FX',
+    badge: '05 // CANVAS & CREATIVE FX',
+    note: 'Interactive constellation canvas, forcefield dot matrix, cipher text scramble & reactive signal spectrum',
+    count: 4,
+    icon: Sparkles,
+    Component: CreativeCanvasShowcase,
+  },
+];
+
+const TOTAL_COMPONENT_COUNT = COMPONENT_CATEGORIES.reduce((sum, cat) => sum + cat.count, 0);
+
+export default function InteractiveDesigns({ onBackToProjects }) {
   const shouldReduceMotion = useReducedMotion();
   const [activeCategory, setActiveCategory] = useState('all');
 
+  const visibleCategories =
+    activeCategory === 'all'
+      ? COMPONENT_CATEGORIES
+      : COMPONENT_CATEGORIES.filter((cat) => cat.id === activeCategory);
+
   return (
-    <section
-      className="section-frame designs-section"
-      id="designs"
-      aria-labelledby="designs-title"
-    >
-      <div className="section-heading-row skills-header-flex">
-        <div>
-          <div className="section-kicker">
-            <span>02</span> // Interactive Designs · Reusable Component Lab
-          </div>
-          <h2 id="designs-title">
-            Interactive UI patterns<br />
-            you can test &amp; copy.
-          </h2>
+    <div className="designs-workspace" aria-label="Reusable UI Components library">
+      <div className="designs-toolbar">
+        <div className="designs-toolbar-left">
+          {onBackToProjects && (
+            <button type="button" className="designs-back-btn" onClick={onBackToProjects}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>All Projects</span>
+            </button>
+          )}
           <p className="designs-subtitle">
-            Live, zero-dependency React &amp; CSS interaction building blocks. Hover, click, collapse,
-            and copy any pattern directly into your project.
+            {TOTAL_COMPONENT_COUNT} categorized React &amp; CSS UI components across {COMPONENT_CATEGORIES.length} categories. Test live and copy code into any project.
           </p>
         </div>
 
-        <div className="stack-filter-bar" role="tablist" aria-label="Component design categories">
+        <div className="stack-filter-bar" role="tablist" aria-label="UI component categories">
           <button
             type="button"
             role="tab"
@@ -37,64 +90,46 @@ export default function InteractiveDesigns() {
             className={activeCategory === 'all' ? 'stack-filter-btn is-active' : 'stack-filter-btn'}
             onClick={() => setActiveCategory('all')}
           >
-            <Layers size={13} aria-hidden="true" /> All (10)
+            <Layers size={13} aria-hidden="true" /> All ({TOTAL_COMPONENT_COUNT})
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeCategory === 'hover'}
-            className={activeCategory === 'hover' ? 'stack-filter-btn is-active' : 'stack-filter-btn'}
-            onClick={() => setActiveCategory('hover')}
-          >
-            <MousePointer2 size={13} aria-hidden="true" /> Mouse Hover Effects (6)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeCategory === 'menus'}
-            className={activeCategory === 'menus' ? 'stack-filter-btn is-active' : 'stack-filter-btn'}
-            onClick={() => setActiveCategory('menus')}
-          >
-            <PanelLeft size={13} aria-hidden="true" /> Side Menu Designs (4)
-          </button>
+          {COMPONENT_CATEGORIES.map((category) => {
+            const Icon = category.icon;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === category.id}
+                className={
+                  activeCategory === category.id ? 'stack-filter-btn is-active' : 'stack-filter-btn'
+                }
+                onClick={() => setActiveCategory(category.id)}
+              >
+                <Icon size={13} aria-hidden="true" /> {category.label} ({category.count})
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {(activeCategory === 'all' || activeCategory === 'hover') && (
-        <motion.div
-          className="designs-group-block"
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.4 }}
-        >
-          <div className="designs-group-header">
-            <span className="arch-badge">01 // MOUSE HOVER EFFECTS</span>
-            <span className="designs-group-note">
-              Pointer tilt, magnetic pull, spotlight borders, entry ripples, kinetic sweeps &amp; depth parallax
-            </span>
-          </div>
-          <MouseHoverShowcase />
-        </motion.div>
-      )}
-
-      {(activeCategory === 'all' || activeCategory === 'menus') && (
-        <motion.div
-          className="designs-group-block"
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.4 }}
-        >
-          <div className="designs-group-header">
-            <span className="arch-badge">02 // SIDE MENU DESIGNS</span>
-            <span className="designs-group-note">
-              Collapsible icon rails, spatial floating docks, nested accordions &amp; command-search sidebars
-            </span>
-          </div>
-          <SideMenuShowcase />
-        </motion.div>
-      )}
-    </section>
+      {visibleCategories.map((category) => {
+        const CategoryShowcase = category.Component;
+        return (
+          <motion.div
+            key={category.id}
+            className="designs-group-block"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.3 }}
+          >
+            <div className="designs-group-header">
+              <span className="arch-badge">{category.badge}</span>
+              <span className="designs-group-note">{category.note}</span>
+            </div>
+            <CategoryShowcase />
+          </motion.div>
+        );
+      })}
+    </div>
   );
 }

@@ -37,7 +37,7 @@ function useScenePreference() {
   return enabled;
 }
 
-export default function SceneLayer({ theme, aiActive, xrayMode }) {
+export default function SceneLayer({ theme, vibe, aiActive, xrayMode }) {
   const enabled = useScenePreference();
   const pointer = useRef({ x: 0, y: 0 });
   const scroll = useRef(0);
@@ -80,6 +80,7 @@ export default function SceneLayer({ theme, aiActive, xrayMode }) {
         <Suspense fallback={null}>
           <ThreeScene
             theme={theme}
+            vibe={vibe}
             pointer={pointer}
             scroll={scroll}
             aiActive={aiActive}

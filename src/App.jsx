@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bot, Code2, FileText, Menu, Moon, Sun, X } from 'lucide-react';
+import { AudioLines, Bot, Code2, FileText, Menu, Moon, Palette, Sun, X } from 'lucide-react';
 import Hero from './components/Hero';
 import Projects from './components/Projects';
-import InteractiveDesigns from './components/InteractiveDesigns';
 import About from './components/About';
 import Skills from './components/Skills';
 import Experience from './components/Experience';
@@ -13,13 +12,25 @@ import WatchHud from './components/WatchHud';
 import AIConcierge from './components/AIConcierge';
 import ResumeModal from './components/ResumeModal';
 import { registerWebMcpTools } from './utils/webmcp';
+import { applyVibeTheme, VIBES } from './utils/vibes';
+import { playSfx } from './utils/sfx';
+
+const SIGNAL_TICKER = [
+  'RCS TECH LLP · DELHI',
+  'TRAXX GLOBAL LOGISTICS',
+  'DHL ASSET TELEMETRY',
+  'RBL BANK CLIENT OPS',
+  'REACT 19 + THREE.JS',
+  'NODE.JS + EXPRESS + MONGODB',
+  'WEBMCP AGENT READY',
+  '26 INTERACTIVE UI COMPONENTS',
+];
 
 const navigation = [
-  ['Work', 'work'],
-  ['Interactive Designs', 'designs'],
   ['Lens', 'about'],
-  ['Stack', 'skills'],
+  ['Work', 'work'],
   ['Experience', 'experience'],
+  ['Stack', 'skills'],
   ['AI Lab', 'background'],
   ['Contact', 'contact'],
 ];
@@ -31,20 +42,33 @@ function App() {
   const [resumeOpen, setResumeOpen] = useState(false);
   const [xrayMode, setXrayMode] = useState(false);
   const [persona, setPersona] = useState('recruiter');
+  const [workTab, setWorkTab] = useState('projects');
   const [isTourPlaying, setIsTourPlaying] = useState(false);
   const [contactPrefill, setContactPrefill] = useState(null);
   const [theme, setTheme] = useState(() => localStorage.getItem('saif-theme') ?? 'dark');
+  const [vibe, setVibe] = useState(() => localStorage.getItem('saif-vibe') ?? 'mint');
+  const [vibeOpen, setVibeOpen] = useState(false);
+  const [sfxEnabled, setSfxEnabled] = useState(false);
   const spotlightRef = useRef(null);
+  const glideFrameRef = useRef(null);
+  const isGlidingRef = useRef(false);
+  const glideTimerRef = useRef(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('saif-theme', theme);
-  }, [theme]);
+    applyVibeTheme(vibe, theme);
+  }, [theme, vibe]);
+
+  useEffect(() => {
+    localStorage.setItem('saif-vibe', vibe);
+  }, [vibe]);
 
   useEffect(() => {
     const sections = document.querySelectorAll('main section[id]');
     const observer = new IntersectionObserver(
       (entries) => {
+        if (isGlidingRef.current) return;
         const visibleSection = entries.find((entry) => entry.isIntersecting);
         if (visibleSection) setActiveSection(visibleSection.target.id);
       },
@@ -53,6 +77,24 @@ function App() {
 
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const cancelGlide = () => {
+      if (glideFrameRef.current) {
+        window.cancelAnimationFrame(glideFrameRef.current);
+        glideFrameRef.current = null;
+      }
+      isGlidingRef.current = false;
+    };
+    window.addEventListener('wheel', cancelGlide, { passive: true });
+    window.addEventListener('touchstart', cancelGlide, { passive: true });
+    return () => {
+      cancelGlide();
+      if (glideTimerRef.current) window.clearTimeout(glideTimerRef.current);
+      window.removeEventListener('wheel', cancelGlide);
+      window.removeEventListener('touchstart', cancelGlide);
+    };
   }, []);
 
   // Magnetic neural cursor spotlight (updates CSS vars without re-renders)
@@ -78,21 +120,67 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const smoothGlideTo = useCallback((id) => {
+    const targetEl = document.getElementById(id);
+    if (!targetEl) return;
+
+    if (glideFrameRef.current) window.cancelAnimationFrame(glideFrameRef.current);
+    if (glideTimerRef.current) window.clearTimeout(glideTimerRef.current);
+
+    setActiveSection(id);
+    isGlidingRef.current = true;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const targetTop = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - 12);
+    if (prefersReduced) {
+      window.scrollTo({ top: targetTop, behavior: 'auto' });
+      isGlidingRef.current = false;
+      return;
+    }
+
+    const startY = window.scrollY;
+    const distance = targetTop - startY;
+    const duration = Math.min(1250, Math.max(700, Math.abs(distance) * 0.48));
+    let startTime = null;
+
+    const easeInOutCubic = (t) =>
+      t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
+
+    const step = (timestamp) => {
+      if (startTime === null) startTime = timestamp;
+      const elapsed = timestamp - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const nextY = startY + distance * easeInOutCubic(progress);
+      window.scrollTo({ top: nextY, behavior: 'instant' });
+
+      if (progress < 1) {
+        glideFrameRef.current = window.requestAnimationFrame(step);
+      } else {
+        glideFrameRef.current = null;
+        glideTimerRef.current = window.setTimeout(() => {
+          isGlidingRef.current = false;
+        }, 120);
+      }
+    };
+
+    glideFrameRef.current = window.requestAnimationFrame(step);
+  }, []);
+
   const navigateTo = useCallback((id, options = {}) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    smoothGlideTo(id);
     setMenuOpen(false);
     if (!options.keepTour) {
       setIsTourPlaying(false);
     }
-  }, []);
+  }, [smoothGlideTo]);
 
   // Register WebMCP browser context tools when navigator.modelContext is supported
   useEffect(() => registerWebMcpTools({ navigateTo, setPersona }), [navigateTo]);
 
   const handleStartTour = useCallback(() => {
     setIsTourPlaying(true);
-    document.getElementById('work')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
+    smoothGlideTo('about');
+  }, [smoothGlideTo]);
 
   return (
     <div className={xrayMode ? 'site-shell is-xray' : 'site-shell'}>
@@ -100,7 +188,12 @@ function App() {
       <div className="ambient ambient-two" aria-hidden="true" />
       <div className="neural-scanlines" aria-hidden="true" />
       <div ref={spotlightRef} className="neural-spotlight" aria-hidden="true" />
-      <SceneEnhancement theme={theme} aiActive={aiOpen || isTourPlaying} xrayMode={xrayMode} />
+      <SceneEnhancement
+        theme={theme}
+        vibe={vibe}
+        aiActive={aiOpen || isTourPlaying}
+        xrayMode={xrayMode}
+      />
 
       <div className="header-wrapper">
         <header className="site-header">
@@ -132,10 +225,65 @@ function App() {
           </nav>
 
           <div className="header-actions">
+            <div className="vibe-picker-wrap">
+              <button
+                className={vibeOpen ? 'nav-xray-trigger is-active' : 'nav-xray-trigger'}
+                type="button"
+                onClick={() => {
+                  playSfx('click', sfxEnabled);
+                  setVibeOpen((prev) => !prev);
+                }}
+                aria-expanded={vibeOpen}
+                title="Switch Live 3D & UI Color Vibe"
+              >
+                <Palette size={14} aria-hidden="true" />
+                <span>Vibe</span>
+              </button>
+
+              {vibeOpen && (
+                <div className="vibe-popover" role="menu" aria-label="Choose color vibe">
+                  {Object.values(VIBES).map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      className={vibe === v.id ? 'vibe-option is-active' : 'vibe-option'}
+                      onClick={() => {
+                        playSfx('chime', sfxEnabled);
+                        setVibe(v.id);
+                        setVibeOpen(false);
+                      }}
+                    >
+                      <span className="vibe-swatch" style={{ background: v.swatch }} aria-hidden="true" />
+                      <span>{v.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              className={sfxEnabled ? 'nav-xray-trigger is-active' : 'nav-xray-trigger'}
+              type="button"
+              onClick={() => {
+                const next = !sfxEnabled;
+                setSfxEnabled(next);
+                playSfx(next ? 'toggle-on' : 'toggle-off', true);
+              }}
+              aria-pressed={sfxEnabled}
+              title={sfxEnabled ? 'Tactile UI Sound FX: ON' : 'Enable Tactile UI Sound FX'}
+            >
+              <AudioLines size={14} aria-hidden="true" />
+              <span>SFX</span>
+            </button>
+
             <button
               className={xrayMode ? 'nav-xray-trigger is-active' : 'nav-xray-trigger'}
               type="button"
-              onClick={() => setXrayMode((prev) => !prev)}
+              onClick={() => {
+                const next = !xrayMode;
+                playSfx(next ? 'toggle-on' : 'toggle-off', sfxEnabled);
+                setXrayMode(next);
+              }}
               aria-pressed={xrayMode}
               title="Toggle live architecture X-Ray overlay"
             >
@@ -146,7 +294,10 @@ function App() {
             <button
               className="nav-ai-trigger"
               type="button"
-              onClick={() => setAiOpen(true)}
+              onClick={() => {
+                playSfx('chime', sfxEnabled);
+                setAiOpen(true);
+              }}
               aria-label="Open Saif AI assistant"
               title="Ask Saif AI (Ctrl+K)"
             >
@@ -157,7 +308,10 @@ function App() {
             <button
               className="theme-toggle"
               type="button"
-              onClick={() => setTheme((currentTheme) => (currentTheme === 'dark' ? 'light' : 'dark'))}
+              onClick={() => {
+                playSfx('click', sfxEnabled);
+                setTheme((currentTheme) => (currentTheme === 'dark' ? 'light' : 'dark'));
+              }}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
@@ -193,13 +347,29 @@ function App() {
           onOpenAi={() => setAiOpen(true)}
           onOpenResume={() => setResumeOpen(true)}
           persona={persona}
-          onSelectPersona={setPersona}
+          onSelectPersona={(nextPersona) => {
+            playSfx('click', sfxEnabled);
+            setPersona(nextPersona);
+          }}
         />
-        <Projects persona={persona} />
-        <InteractiveDesigns />
+        <div className="signal-marquee" aria-hidden="true">
+          <div className="signal-marquee-track">
+            {[...SIGNAL_TICKER, ...SIGNAL_TICKER].map((item, idx) => (
+              <span className="signal-marquee-item" key={`${item}-${idx}`}>
+                <span className="marquee-dot" />
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
         <About />
-        <Skills />
+        <Projects
+          persona={persona}
+          workTab={workTab}
+          onChangeWorkTab={setWorkTab}
+        />
         <Experience />
+        <Skills />
         <Background />
         <Contact prefill={contactPrefill} />
       </main>
@@ -213,6 +383,10 @@ function App() {
         xrayMode={xrayMode}
         onToggleXray={() => setXrayMode((prev) => !prev)}
         onSetTheme={setTheme}
+        onOpenDesigns={() => {
+          setWorkTab('designs');
+          navigateTo('work');
+        }}
       />
 
       <AIConcierge

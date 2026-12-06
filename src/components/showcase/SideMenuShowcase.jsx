@@ -1,13 +1,11 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Activity,
   BarChart3,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Code2,
-  Copy,
   FolderKanban,
   Home,
   Layers,
@@ -17,6 +15,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
+import ComponentCardGrid from './ComponentCardGrid';
 
 function CollapsibleRailDemo() {
   const [collapsed, setCollapsed] = useState(false);
@@ -239,6 +238,107 @@ function SearchFilterSidebarDemo() {
   );
 }
 
+function SplitDrawerNavDemo() {
+  const spaces = [
+    { id: 'ops', label: 'OPS', icon: Layers, routes: ['Dispatch Hub', 'Fleet Monitor', 'SLA Alerts'] },
+    { id: 'ai', label: 'AI', icon: Sparkles, routes: ['Prompt Studio', 'WebMCP Tools', 'Eval Logs'] },
+    { id: 'sec', label: 'SEC', icon: Shield, routes: ['API Tokens', 'Audit Trail'] },
+  ];
+  const [spaceId, setSpaceId] = useState('ops');
+  const [route, setRoute] = useState('Dispatch Hub');
+  const currentSpace = spaces.find((s) => s.id === spaceId) || spaces[0];
+
+  return (
+    <div className="menu-preview-shell">
+      <div className="split-space-strip" role="tablist" aria-label="Workspace switcher">
+        {spaces.map((s) => {
+          const Icon = s.icon;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              aria-selected={spaceId === s.id}
+              className={spaceId === s.id ? 'split-space-btn is-active' : 'split-space-btn'}
+              onClick={() => {
+                setSpaceId(s.id);
+                setRoute(s.routes[0]);
+              }}
+              title={s.label}
+            >
+              <Icon size={14} aria-hidden="true" />
+            </button>
+          );
+        })}
+      </div>
+
+      <aside className="split-context-col">
+        <span className="split-col-head">{currentSpace.label} ROUTES</span>
+        {currentSpace.routes.map((r) => (
+          <button
+            key={r}
+            type="button"
+            className={route === r ? 'acc-child is-active' : 'acc-child'}
+            onClick={() => setRoute(r)}
+          >
+            {r}
+          </button>
+        ))}
+      </aside>
+
+      <div className="menu-preview-canvas">
+        <span className="demo-badge">DUAL-PANE NAV</span>
+        <strong>{route}</strong>
+        <p>Left workspace strip swaps contextual sub-routes dynamically.</p>
+      </div>
+    </div>
+  );
+}
+
+function FluidPillRailDemo() {
+  const [active, setActive] = useState('Dashboard');
+  const navItems = [
+    { label: 'Dashboard', icon: Home },
+    { label: 'Telemetry', icon: Activity },
+    { label: 'Projects', icon: FolderKanban },
+    { label: 'Settings', icon: Settings },
+  ];
+
+  return (
+    <div className="menu-preview-shell">
+      <aside className="demo-fluid-nav">
+        {navItems.map(({ label, icon: Icon }) => {
+          const isSelected = active === label;
+          return (
+            <button
+              key={label}
+              type="button"
+              className={isSelected ? 'fluid-nav-btn is-active' : 'fluid-nav-btn'}
+              onClick={() => setActive(label)}
+            >
+              {isSelected && (
+                <motion.span
+                  layoutId="fluid-nav-pill"
+                  className="fluid-nav-pill-bg"
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                />
+              )}
+              <Icon size={14} className="fluid-nav-content" aria-hidden="true" />
+              <span className="fluid-nav-content">{label}</span>
+            </button>
+          );
+        })}
+      </aside>
+
+      <div className="menu-preview-canvas">
+        <span className="demo-badge">SPRING LAYOUT_ID</span>
+        <strong>{active}</strong>
+        <p>Active indicator pill glides physically between items with spring physics.</p>
+      </div>
+    </div>
+  );
+}
+
 const MENU_VARIANTS = [
   {
     id: 'rail',
@@ -288,61 +388,29 @@ const MENU_VARIANTS = [
   r.name.toLowerCase().includes(query.toLowerCase())
 );`,
   },
+  {
+    id: 'split',
+    title: '05 · Dual-Pane Workspace Switcher',
+    tag: 'Multi-Tenant UI',
+    Component: SplitDrawerNavDemo,
+    code: `// Swap secondary menu routes when switching primary workspace icon
+<SpaceRail onSelect={(space) => setRoutes(space.routes)} />
+<ContextMenu routes={activeSpace.routes} />`,
+  },
+  {
+    id: 'fluid',
+    title: '06 · Morphing Fluid Pill Sidebar',
+    tag: 'Framer Motion',
+    Component: FluidPillRailDemo,
+    code: `{isActive && (
+  <motion.span
+    layoutId="sidebar-pill"
+    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+  />
+)}`,
+  },
 ];
 
 export default function SideMenuShowcase() {
-  const [openCodeId, setOpenCodeId] = useState(null);
-  const [copiedId, setCopiedId] = useState(null);
-
-  const copySnippet = async (id, code) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedId(id);
-      window.setTimeout(() => setCopiedId(null), 1600);
-    } catch {
-      // Clipboard fallback ignored
-    }
-  };
-
-  return (
-    <div className="showcase-grid is-menus">
-      {MENU_VARIANTS.map(({ id, title, tag, Component, code }) => (
-        <article className="bento-card showcase-card" key={id}>
-          <div className="showcase-card-head">
-            <div>
-              <span className="showcase-tag">{tag}</span>
-              <h3>{title}</h3>
-            </div>
-            <div className="showcase-card-actions">
-              <button
-                type="button"
-                className="showcase-icon-btn"
-                onClick={() => setOpenCodeId((prev) => (prev === id ? null : id))}
-                aria-expanded={openCodeId === id}
-                title="Toggle code snippet"
-              >
-                <Code2 size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="showcase-icon-btn"
-                onClick={() => copySnippet(id, code)}
-                title="Copy reusable code"
-              >
-                {copiedId === id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              </button>
-            </div>
-          </div>
-
-          <div className="showcase-stage is-menu-stage">
-            <Component />
-          </div>
-
-          {openCodeId === id && (
-            <pre className="showcase-code-drawer">{code}</pre>
-          )}
-        </article>
-      ))}
-    </div>
-  );
+  return <ComponentCardGrid items={MENU_VARIANTS} variantClass="is-menus" />;
 }

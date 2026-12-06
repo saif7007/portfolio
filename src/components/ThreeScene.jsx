@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
+import { VIBES } from '../utils/vibes';
 
 const cameraStops = [
   { position: [0.15, 0.25, 6.4], target: [0.25, -0.1, 0] },
@@ -440,11 +441,12 @@ function NeuralCore({ primaryColor, secondaryColor, pointer, aiActive, xrayMode,
   );
 }
 
-export default function ThreeScene({ theme, pointer, scroll, aiActive = false, xrayMode = false }) {
+export default function ThreeScene({ theme, vibe = 'mint', pointer, scroll, aiActive = false, xrayMode = false }) {
   const isLight = theme === 'light';
-  const primaryColor = isLight ? '#047857' : '#2ef2a0';
-  const secondaryColor = isLight ? '#c2410c' : '#ff7b39';
-  const particleColor = isLight ? '#047857' : '#2ef2a0';
+  const vibePalette = (VIBES[vibe] || VIBES.mint)[isLight ? 'light' : 'dark'];
+  const primaryColor = vibePalette.accent;
+  const secondaryColor = vibePalette.secondary;
+  const particleColor = vibePalette.accent;
 
   return (
     <>

@@ -8,6 +8,8 @@ import {
   Send,
   Sparkles,
   Terminal,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -194,7 +196,9 @@ export default function AIConcierge({
   const [activePrompt, setActivePrompt] = useState('recruiter');
   const [response, setResponse] = useState(() => resolveAiResponse('recruiter'));
   const [streamCount, setStreamCount] = useState(0);
+  const [isPlayingBrief, setIsPlayingBrief] = useState(false);
   const inputRef = useRef(null);
+  const briefAudioRef = useRef(null);
 
   const fitAnalysis = useMemo(() => analyzeJobFit(jdInput), [jdInput]);
   const hasWebMcp =
@@ -230,9 +234,39 @@ export default function AIConcierge({
   }, [isOpen, mode, response]);
 
   const runQuery = (text, id = 'custom') => {
+    if (briefAudioRef.current) {
+      briefAudioRef.current.pause();
+      briefAudioRef.current = null;
+      setIsPlayingBrief(false);
+    }
     setActivePrompt(id);
     setResponse(resolveAiResponse(text));
   };
+
+  const togglePlayBrief = () => {
+    if (isPlayingBrief && briefAudioRef.current) {
+      briefAudioRef.current.pause();
+      briefAudioRef.current = null;
+      setIsPlayingBrief(false);
+      return;
+    }
+    const audioKey = ['recruiter', 'enterprise', 'stack', 'hire'].includes(activePrompt)
+      ? activePrompt
+      : 'recruiter';
+    const audio = new Audio(`${import.meta.env.BASE_URL}audio/brief-${audioKey}.mp3`);
+    briefAudioRef.current = audio;
+    audio.onplaying = () => setIsPlayingBrief(true);
+    audio.onended = () => setIsPlayingBrief(false);
+    audio.onerror = () => setIsPlayingBrief(false);
+    audio.play().catch(() => setIsPlayingBrief(false));
+  };
+
+  useEffect(() => () => {
+    if (briefAudioRef.current) {
+      briefAudioRef.current.pause();
+      briefAudioRef.current = null;
+    }
+  }, []);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -349,9 +383,20 @@ export default function AIConcierge({
                     </div>
                   )}
 
-                  <div className="ai-output-header">
-                    <Terminal size={14} aria-hidden="true" />
-                    <span>{response.title}</span>
+                  <div className="ai-output-header-row">
+                    <div className="ai-output-header">
+                      <Terminal size={14} aria-hidden="true" />
+                      <span>{response.title}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={isPlayingBrief ? 'ai-listen-btn is-active' : 'ai-listen-btn'}
+                      onClick={togglePlayBrief}
+                      title="Listen with Neerja Indian Neural Voice"
+                    >
+                      {isPlayingBrief ? <VolumeX size={13} aria-hidden="true" /> : <Volume2 size={13} aria-hidden="true" />}
+                      <span>{isPlayingBrief ? 'Stop' : 'Listen (Neerja)'}</span>
+                    </button>
                   </div>
 
                   <div className="ai-output-lines">

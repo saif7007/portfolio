@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 
 const SceneLayer = lazy(() => import('./SceneLayer'));
 
-export default function SceneEnhancement({ theme, aiActive, xrayMode }) {
+export default function SceneEnhancement({ theme, vibe, aiActive, xrayMode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export default function SceneEnhancement({ theme, aiActive, xrayMode }) {
 
   return (
     <Suspense fallback={null}>
-      <SceneLayer theme={theme} aiActive={aiActive} xrayMode={xrayMode} />
+      <SceneLayer theme={theme} vibe={vibe} aiActive={aiActive} xrayMode={xrayMode} />
     </Suspense>
   );
 }

@@ -114,7 +114,7 @@ export default function Experience() {
     <section className="section-frame experience-section" id="experience" aria-labelledby="experience-title">
       <div className="experience-intro">
         <div className="section-kicker">
-          <span>05</span> // Mission Log
+          <span>03</span> // Mission Log
         </div>
         <h2 id="experience-title">
           Building for the reality<br />

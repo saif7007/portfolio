@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowRight,
   CheckCircle2,
   Code2,
+  Component,
   ExternalLink,
   Film,
+  FolderGit2,
   GitBranch,
   Layers,
+  MousePointer2,
   Play,
   ShieldAlert,
+  Sparkles,
   Terminal,
   Zap,
 } from 'lucide-react';
@@ -23,14 +28,23 @@ import traxx3 from '../assets/Traxx/3.webp';
 import traxx4 from '../assets/Traxx/4.webp';
 import traxx5 from '../assets/Traxx/5.webp';
 import ProjectGallery from './ProjectGallery';
+import InteractiveDesigns from './InteractiveDesigns';
 import { executePortfolioTool, PERSONA_PROFILES } from '../utils/webmcp';
+
+const PROJECT_CATEGORIES = [
+  { id: 'all', label: 'All Projects' },
+  { id: 'enterprise', label: 'Enterprise' },
+  { id: 'fullstack', label: 'Full-Stack & AI' },
+  { id: 'uikit', label: 'UI Kits' },
+];
 
 const projects = [
   {
     id: 'hotel',
     number: '01',
+    category: 'fullstack',
     name: 'Hotel Management Dashboard',
-    type: 'Public product · Full-stack',
+    type: 'Full-Stack & AI · Public Product',
     summary:
       'Unified booking operations, room availability, staff coordination, and financial reporting inside one scannable control surface.',
     challenge:
@@ -68,8 +82,9 @@ if (!room) return res.status(409).json({ error: 'Room already assigned' });`,
   {
     id: 'traxx',
     number: '02',
+    category: 'enterprise',
     name: 'TRAXX & DHL Asset Management',
-    type: 'Enterprise product · RCS Tech LLP',
+    type: 'Enterprise · RCS Tech LLP',
     summary:
       'High-scale enterprise web platform for TRAXX and DHL tracking physical assets globally with strict security and logistics pipelines.',
     challenge:
@@ -108,8 +123,9 @@ if (!room) return res.status(409).json({ error: 'Room already assigned' });`,
   {
     id: 'portfolio',
     number: '03',
+    category: 'fullstack',
     name: 'AI-Interactive Portfolio & WebMCP Engine',
-    type: 'Open source · AI & Spatial UI',
+    type: 'Full-Stack & AI · Open Source',
     summary:
       'Self-inspecting React 19 + Three.js portfolio exposing browser WebMCP tools, voice-to-action navigation, X-Ray blueprint overlays, and a chaos sandbox.',
     challenge:
@@ -139,6 +155,40 @@ if (!room) return res.status(409).json({ error: 'Room already assigned' });`,
   });
   return () => reg?.unregister?.();
 }`,
+    },
+  },
+  {
+    id: 'ui-lab',
+    number: '04',
+    category: 'uikit',
+    name: 'Reusable UI Component Library',
+    type: 'UI Kits · 26 Live Patterns',
+    summary:
+      'A categorized collection of 26 reusable React & CSS UI components—Mouse Hover Effects, Side Menus, AI Micro-Interactions, Controls & Canvas FX.',
+    challenge:
+      'Teams repeatedly rebuild the same pointer-tilt cards, collapsible sidebars, AI streams, and canvas FX from scratch.',
+    contribution:
+      'Packaged zero-dependency, theme-aware interaction components with live sandboxes and 1-click copyable source snippets.',
+    signals: ['Mouse Hover (8)', 'Side Menus (6)', 'AI Micro (4)', 'Controls (4)', 'Canvas FX (4)'],
+    repo: 'https://github.com/saif7007/portfolio',
+    live: null,
+    images: [],
+    captions: [],
+    pipeline: [
+      { stage: 'HOVER KIT', title: '8 Pointer Effects', detail: 'Tilt, magnetic, prism foil & lens decoder' },
+      { stage: 'SIDEBARS', title: '6 Menu Patterns', detail: 'Rail, dock, split workspace & fluid pill' },
+      { stage: 'AI & CTRL', title: '8 Motion Utils', detail: 'Hold guard, stream, radial orbit & split slider' },
+      { stage: 'CANVAS FX', title: '4 Live Shaders', detail: 'Constellation web, forcefield & text scramble' },
+    ],
+    codeLens: {
+      title: 'Reusable Pointer-Tilt Hook Pattern',
+      why: 'Derives smooth 3D perspective angles from normalized cursor coordinates with zero external animation libraries.',
+      snippet: `const onMove = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const rx = (0.5 - (e.clientY - r.top) / r.height) * 18;
+  const ry = ((e.clientX - r.left) / r.width - 0.5) * 18;
+  setTilt(\`perspective(700px) rotateX(\${rx}deg) rotateY(\${ry}deg)\`);
+};`,
     },
   },
 ];
@@ -282,7 +332,7 @@ function WebMcpMicroApp() {
         <button
           type="button"
           className="sandbox-ctrl-btn"
-          onClick={() => runTool('get_projects', { count: 3 })}
+          onClick={() => runTool('get_projects', { count: 4 })}
         >
           get_projects()
         </button>
@@ -295,6 +345,34 @@ function WebMcpMicroApp() {
         </button>
       </div>
       <pre className="micro-json-out">{JSON.stringify(lastResult.data, null, 2)}</pre>
+    </div>
+  );
+}
+
+function UiLabPreviewCard({ onOpenLab }) {
+  return (
+    <div className="micro-app ui-lab-teaser" aria-label="Reusable UI Component Library preview">
+      <div className="micro-app-header">
+        <span className="arch-badge">26 LIVE COMPONENTS</span>
+        <span className="micro-kpi">5 Categories · Extensible</span>
+      </div>
+      <div className="ui-lab-teaser-grid">
+        <div className="ui-lab-teaser-tile">
+          <MousePointer2 size={16} aria-hidden="true" />
+          <strong>8 Hover + 6 Side Menus</strong>
+          <span>Tilt · Prism Foil · Lens · Fluid Rail · Dual-Pane</span>
+        </div>
+        <div className="ui-lab-teaser-tile">
+          <Layers size={16} aria-hidden="true" />
+          <strong>12 AI, Controls &amp; Canvas FX</strong>
+          <span>Constellation · Forcefield · Scramble · Orbit · Stream</span>
+        </div>
+      </div>
+      <button type="button" className="button button-primary ui-lab-launch-btn" onClick={onOpenLab}>
+        <Component size={15} aria-hidden="true" />
+        <span>Open UI Components Lab (26)</span>
+        <ArrowRight size={15} aria-hidden="true" />
+      </button>
     </div>
   );
 }
@@ -326,12 +404,18 @@ function ArchitectureFlow({ pipeline }) {
   );
 }
 
-export default function Projects({ persona = 'recruiter' }) {
+export default function Projects({
+  persona = 'recruiter',
+  workTab = 'projects',
+  onChangeWorkTab,
+}) {
   const shouldReduceMotion = useReducedMotion();
+  const [projectCategory, setProjectCategory] = useState('all');
   const [viewModes, setViewModes] = useState({
     hotel: 'reel',
     traxx: 'reel',
     portfolio: 'live',
+    'ui-lab': 'live',
   });
 
   useEffect(() => {
@@ -340,6 +424,7 @@ export default function Projects({ persona = 'recruiter' }) {
       hotel: defaultMode,
       traxx: defaultMode,
       portfolio: defaultMode === 'reel' ? 'live' : defaultMode,
+      'ui-lab': defaultMode === 'reel' ? 'live' : defaultMode,
     });
   }, [persona]);
 
@@ -347,157 +432,231 @@ export default function Projects({ persona = 'recruiter' }) {
     setViewModes((prev) => ({ ...prev, [id]: mode }));
   };
 
+  const visibleProjects =
+    projectCategory === 'all'
+      ? projects
+      : projects.filter((project) => project.category === projectCategory);
+
   return (
     <section className="section-frame work-section" id="work" aria-labelledby="work-title">
-      <div className="section-heading-row">
+      <div className="section-heading-row skills-header-flex">
         <div>
           <div className="section-kicker">
-            <span>01</span> // Selected Work · Visual &amp; Interactive
+            <span>02</span> // Selected Work &amp; UI Components
           </div>
           <h2 id="work-title">
-            Watch the systems,<br />
-            test them live.
+            {workTab === 'designs' ? (
+              <>
+                Reusable UI Components<br />
+                you can test &amp; copy.
+              </>
+            ) : (
+              <>
+                Watch the systems,<br />
+                test them live.
+              </>
+            )}
           </h2>
+        </div>
+
+        <div className="stack-filter-bar" role="tablist" aria-label="Projects workspace tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={workTab === 'projects'}
+            className={workTab === 'projects' ? 'stack-filter-btn is-active' : 'stack-filter-btn'}
+            onClick={() => onChangeWorkTab?.('projects')}
+          >
+            <FolderGit2 size={14} aria-hidden="true" /> Projects ({projects.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={workTab === 'designs'}
+            className={workTab === 'designs' ? 'stack-filter-btn is-active' : 'stack-filter-btn'}
+            onClick={() => onChangeWorkTab?.('designs')}
+          >
+            <Component size={14} aria-hidden="true" /> UI Components (26)
+          </button>
         </div>
       </div>
 
-      <div className="projects-stack">
-        {projects.map((project) => {
-          const hasImages = project.images.length > 0;
-          const mode = viewModes[project.id] || (hasImages ? 'reel' : 'live');
+      {workTab === 'designs' ? (
+        <InteractiveDesigns onBackToProjects={() => onChangeWorkTab?.('projects')} />
+      ) : (
+        <>
+          <div className="project-category-bar" role="group" aria-label="Filter projects by category">
+            {PROJECT_CATEGORIES.map((cat) => {
+              const count =
+                cat.id === 'all'
+                  ? projects.length
+                  : projects.filter((p) => p.category === cat.id).length;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={
+                    projectCategory === cat.id ? 'project-cat-pill is-active' : 'project-cat-pill'
+                  }
+                  onClick={() => setProjectCategory(cat.id)}
+                >
+                  {cat.label} ({count})
+                </button>
+              );
+            })}
+          </div>
 
-          return (
-            <motion.article
-              className="project-card bento-card"
-              key={project.id}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.48 }}
-            >
-              <div className="project-content">
-                <span className="project-type">
-                  {project.number} · {project.type}
-                </span>
-                <h3>{project.name}</h3>
-                <p className="project-summary">{project.summary}</p>
+          <div className="projects-stack">
+            {visibleProjects.map((project) => {
+              const hasImages = project.images.length > 0;
+              const mode = viewModes[project.id] || (hasImages ? 'reel' : 'live');
 
-                <div className="project-mode-tabs" role="tablist" aria-label={`${project.name} views`}>
-                  {hasImages && (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === 'reel'}
-                      className={mode === 'reel' ? 'mode-tab is-active' : 'mode-tab'}
-                      onClick={() => setProjectMode(project.id, 'reel')}
-                    >
-                      <Film size={13} aria-hidden="true" /> Reel
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'live'}
-                    className={mode === 'live' ? 'mode-tab is-active' : 'mode-tab'}
-                    onClick={() => setProjectMode(project.id, 'live')}
-                  >
-                    <Play size={13} aria-hidden="true" /> Try Live
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'arch'}
-                    className={mode === 'arch' ? 'mode-tab is-active' : 'mode-tab'}
-                    onClick={() => setProjectMode(project.id, 'arch')}
-                  >
-                    <GitBranch size={13} aria-hidden="true" /> Architecture
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'code'}
-                    className={mode === 'code' ? 'mode-tab is-active' : 'mode-tab'}
-                    onClick={() => setProjectMode(project.id, 'code')}
-                  >
-                    <Terminal size={13} aria-hidden="true" /> Code Lens
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'impact'}
-                    className={mode === 'impact' ? 'mode-tab is-active' : 'mode-tab'}
-                    onClick={() => setProjectMode(project.id, 'impact')}
-                  >
-                    <Layers size={13} aria-hidden="true" /> Impact
-                  </button>
-                </div>
+              return (
+                <motion.article
+                  className="project-card bento-card"
+                  key={project.id}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.48 }}
+                >
+                  <div className="project-content">
+                    <span className="project-type">
+                      {project.number} · {project.type}
+                    </span>
+                    <h3>{project.name}</h3>
+                    <p className="project-summary">{project.summary}</p>
 
-                <ul className="project-tags" aria-label="Technologies and strengths">
-                  {project.signals.map((signal) => (
-                    <li key={signal}>{signal}</li>
-                  ))}
-                </ul>
-
-                <div className="project-actions">
-                  {project.repo && (
-                    <a className="button button-primary" href={project.repo} target="_blank" rel="noreferrer">
-                      <Code2 size={17} aria-hidden="true" /> Source
-                    </a>
-                  )}
-                  {project.live && (
-                    <a className="button button-secondary" href={project.live} target="_blank" rel="noreferrer">
-                      <ExternalLink size={17} aria-hidden="true" /> Live App
-                    </a>
-                  )}
-                  {!project.repo && (
-                    <span className="confidential-note">Enterprise internal system · Confidential source</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="project-visual">
-                {mode === 'reel' && hasImages && (
-                  <ProjectGallery
-                    images={project.images}
-                    captions={project.captions}
-                    altPrefix={project.name}
-                  />
-                )}
-                {mode === 'live' && project.id === 'hotel' && <HotelMicroApp />}
-                {mode === 'live' && project.id === 'traxx' && <TraxxMicroApp />}
-                {mode === 'live' && project.id === 'portfolio' && <WebMcpMicroApp />}
-                {mode === 'arch' && <ArchitectureFlow pipeline={project.pipeline} />}
-                {mode === 'code' && (
-                  <div className="code-lens-panel">
-                    <div className="code-lens-header">
-                      <span className="arch-badge">CODE LENS</span>
-                      <strong>{project.codeLens.title}</strong>
+                    <div className="project-mode-tabs" role="tablist" aria-label={`${project.name} views`}>
+                      {hasImages && (
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={mode === 'reel'}
+                          className={mode === 'reel' ? 'mode-tab is-active' : 'mode-tab'}
+                          onClick={() => setProjectMode(project.id, 'reel')}
+                        >
+                          <Film size={13} aria-hidden="true" /> Reel
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={mode === 'live'}
+                        className={mode === 'live' ? 'mode-tab is-active' : 'mode-tab'}
+                        onClick={() => setProjectMode(project.id, 'live')}
+                      >
+                        <Play size={13} aria-hidden="true" /> Try Live
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={mode === 'arch'}
+                        className={mode === 'arch' ? 'mode-tab is-active' : 'mode-tab'}
+                        onClick={() => setProjectMode(project.id, 'arch')}
+                      >
+                        <GitBranch size={13} aria-hidden="true" /> Architecture
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={mode === 'code'}
+                        className={mode === 'code' ? 'mode-tab is-active' : 'mode-tab'}
+                        onClick={() => setProjectMode(project.id, 'code')}
+                      >
+                        <Terminal size={13} aria-hidden="true" /> Code Lens
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={mode === 'impact'}
+                        className={mode === 'impact' ? 'mode-tab is-active' : 'mode-tab'}
+                        onClick={() => setProjectMode(project.id, 'impact')}
+                      >
+                        <Layers size={13} aria-hidden="true" /> Impact
+                      </button>
                     </div>
-                    <pre className="code-lens-pre">{project.codeLens.snippet}</pre>
-                    <p className="code-lens-why">{project.codeLens.why}</p>
-                  </div>
-                )}
-                {mode === 'impact' && (
-                  <div className="impact-panel">
-                    <div className="impact-block">
-                      <span className="impact-label">
-                        <ShieldAlert size={14} aria-hidden="true" /> THE CHALLENGE
-                      </span>
-                      <p>{project.challenge}</p>
-                    </div>
-                    <div className="impact-block is-solution">
-                      <span className="impact-label">
-                        <Zap size={14} aria-hidden="true" /> SYSTEM ENGINEERED
-                      </span>
-                      <p>{project.contribution}</p>
+
+                    <ul className="project-tags" aria-label="Technologies and strengths">
+                      {project.signals.map((signal) => (
+                        <li key={signal}>{signal}</li>
+                      ))}
+                    </ul>
+
+                    <div className="project-actions">
+                      {project.id === 'ui-lab' && (
+                        <button
+                          type="button"
+                          className="button button-primary"
+                          onClick={() => onChangeWorkTab?.('designs')}
+                        >
+                          <Sparkles size={16} aria-hidden="true" /> Open UI Components (26)
+                        </button>
+                      )}
+                      {project.repo && project.id !== 'ui-lab' && (
+                        <a className="button button-primary" href={project.repo} target="_blank" rel="noreferrer">
+                          <Code2 size={17} aria-hidden="true" /> Source
+                        </a>
+                      )}
+                      {project.live && (
+                        <a className="button button-secondary" href={project.live} target="_blank" rel="noreferrer">
+                          <ExternalLink size={17} aria-hidden="true" /> Live App
+                        </a>
+                      )}
+                      {!project.repo && (
+                        <span className="confidential-note">Enterprise internal system · Confidential source</span>
+                      )}
                     </div>
                   </div>
-                )}
-              </div>
-            </motion.article>
-          );
-        })}
-      </div>
+
+                  <div className="project-visual">
+                    {mode === 'reel' && hasImages && (
+                      <ProjectGallery
+                        images={project.images}
+                        captions={project.captions}
+                        altPrefix={project.name}
+                      />
+                    )}
+                    {mode === 'live' && project.id === 'hotel' && <HotelMicroApp />}
+                    {mode === 'live' && project.id === 'traxx' && <TraxxMicroApp />}
+                    {mode === 'live' && project.id === 'portfolio' && <WebMcpMicroApp />}
+                    {mode === 'live' && project.id === 'ui-lab' && (
+                      <UiLabPreviewCard onOpenLab={() => onChangeWorkTab?.('designs')} />
+                    )}
+                    {mode === 'arch' && <ArchitectureFlow pipeline={project.pipeline} />}
+                    {mode === 'code' && (
+                      <div className="code-lens-panel">
+                        <div className="code-lens-header">
+                          <span className="arch-badge">CODE LENS</span>
+                          <strong>{project.codeLens.title}</strong>
+                        </div>
+                        <pre className="code-lens-pre">{project.codeLens.snippet}</pre>
+                        <p className="code-lens-why">{project.codeLens.why}</p>
+                      </div>
+                    )}
+                    {mode === 'impact' && (
+                      <div className="impact-panel">
+                        <div className="impact-block">
+                          <span className="impact-label">
+                            <ShieldAlert size={14} aria-hidden="true" /> THE CHALLENGE
+                          </span>
+                          <p>{project.challenge}</p>
+                        </div>
+                        <div className="impact-block is-solution">
+                          <span className="impact-label">
+                            <Zap size={14} aria-hidden="true" /> SYSTEM ENGINEERED
+                          </span>
+                          <p>{project.contribution}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 }

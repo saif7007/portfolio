@@ -61,7 +61,7 @@ export default function About() {
   return (
     <section className="section-frame about-section" id="about" aria-labelledby="about-title">
       <div className="section-kicker">
-        <span>03</span> // Engineering Lens · Auto-Simulating
+        <span>01</span> // Engineering Lens · Auto-Simulating
       </div>
 
       <div className="about-layout">
