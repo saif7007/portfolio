@@ -122,6 +122,7 @@ export default function WatchHud({
   onToggleXray,
   onSetTheme,
   onOpenDesigns,
+  onOpenBackend,
 }) {
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -297,6 +298,8 @@ export default function WatchHud({
       cmd.includes('sidebar')
     ) {
       onOpenDesigns?.();
+    } else if (cmd.includes('backend') || cmd.includes('rate') || cmd.includes('redis') || cmd.includes('jwt')) {
+      onOpenBackend?.();
     } else if (cmd.includes('work') || cmd.includes('project') || cmd.includes('hotel') || cmd.includes('traxx')) {
       onNavigate('work');
     } else if (cmd.includes('lens') || cmd.includes('about')) {

@@ -26,8 +26,11 @@ export default function Contact({ prefill }) {
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState({ name: '', email: '', body: '' });
   const [isReady, setIsReady] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [apiReceipt, setApiReceipt] = useState(null);
   const [activeTemplate, setActiveTemplate] = useState(null);
   const shouldReduceMotion = useReducedMotion();
+  const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
   useEffect(() => {
     if (!prefill) return;
@@ -53,10 +56,36 @@ export default function Contact({ prefill }) {
     setActiveTemplate(template.id);
     setMessage((prev) => ({ ...prev, body: template.body }));
     setIsReady(false);
+    setApiReceipt(null);
   };
 
-  const prepareMessage = (event) => {
+  const prepareMessage = async (event) => {
     event.preventDefault();
+    setSending(true);
+    setApiReceipt(null);
+
+    try {
+      const res = await fetch(`${apiBase}/api/contact`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `contact_${message.email}_${message.body.length}`,
+        },
+        body: JSON.stringify(message),
+        signal: AbortSignal.timeout(2500),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setApiReceipt(data);
+        setIsReady(false);
+        setSending(false);
+        return;
+      }
+    } catch {
+      // No live backend server reachable; fall back to mailto dispatch
+    }
+
+    setSending(false);
     setIsReady(true);
   };
 
@@ -173,14 +202,19 @@ export default function Contact({ prefill }) {
                 required
               />
             </div>
-            <button className="button button-primary form-submit" type="submit">
-              <Send size={18} aria-hidden="true" /> Prepare email
+            <button className="button button-primary form-submit" type="submit" disabled={sending}>
+              <Send size={18} aria-hidden="true" /> {sending ? 'Sending via API...' : 'Send / Prepare Email'}
             </button>
+            {apiReceipt && (
+              <p className="contact-ready-status" role="status">
+                <Check size={16} aria-hidden="true" /> Dispatched via Express API ({apiReceipt.id} · {apiReceipt.deliveredVia}).
+              </p>
+            )}
             {isReady && (
               <p className="contact-ready-status" role="status">
                 <Check size={16} aria-hidden="true" /> Ready.{' '}
                 <a href={mailto} className="contact-send-link">
-                  Send now <ArrowUpRight size={14} aria-hidden="true" />
+                  Send via mail client <ArrowUpRight size={14} aria-hidden="true" />
                 </a>
               </p>
             )}

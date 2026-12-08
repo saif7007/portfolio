@@ -1,11 +1,23 @@
 import { useState } from 'react';
-import { ArrowLeft, Bot, Layers, MousePointer2, PanelLeft, Sliders, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  BellRing,
+  Bot,
+  FileSpreadsheet,
+  Layers,
+  MousePointer2,
+  PanelLeft,
+  Sliders,
+  Sparkles,
+} from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import MouseHoverShowcase from './showcase/MouseHoverShowcase';
 import SideMenuShowcase from './showcase/SideMenuShowcase';
 import AiMicroShowcase from './showcase/AiMicroShowcase';
 import CreativeControlsShowcase from './showcase/CreativeControlsShowcase';
 import CreativeCanvasShowcase from './showcase/CreativeCanvasShowcase';
+import DataFormsShowcase from './showcase/DataFormsShowcase';
+import FeedbackNavShowcase from './showcase/FeedbackNavShowcase';
 
 // Add new UI component categories here in the future; tabs & counts update automatically.
 const COMPONENT_CATEGORIES = [
@@ -53,6 +65,24 @@ const COMPONENT_CATEGORIES = [
     count: 4,
     icon: Sparkles,
     Component: CreativeCanvasShowcase,
+  },
+  {
+    id: 'data-forms',
+    label: 'Data, Forms & Inputs',
+    badge: '06 // DATA, FORMS & INPUTS',
+    note: 'Smart tag pills, drag-and-drop file upload, auto-focus OTP verification & Notion-style inline edit cell',
+    count: 4,
+    icon: FileSpreadsheet,
+    Component: DataFormsShowcase,
+  },
+  {
+    id: 'feedback-nav',
+    label: 'Overlays & Feedback',
+    badge: '07 // NAVIGATION, OVERLAYS & FEEDBACK',
+    note: 'Multi-step workflow stepper, dismissible toast queue, searchable command bar & maskable API secret key',
+    count: 4,
+    icon: BellRing,
+    Component: FeedbackNavShowcase,
   },
 ];
 

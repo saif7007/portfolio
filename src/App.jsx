@@ -23,7 +23,7 @@ const SIGNAL_TICKER = [
   'REACT 19 + THREE.JS',
   'NODE.JS + EXPRESS + MONGODB',
   'WEBMCP AGENT READY',
-  '26 INTERACTIVE UI COMPONENTS',
+  '34 INTERACTIVE UI COMPONENTS',
 ];
 
 const navigation = [
@@ -385,6 +385,10 @@ function App() {
         onSetTheme={setTheme}
         onOpenDesigns={() => {
           setWorkTab('designs');
+          navigateTo('work');
+        }}
+        onOpenBackend={() => {
+          setWorkTab('backend');
           navigateTo('work');
         }}
       />

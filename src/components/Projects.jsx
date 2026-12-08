@@ -11,6 +11,7 @@ import {
   Layers,
   MousePointer2,
   Play,
+  Server,
   ShieldAlert,
   Sparkles,
   Terminal,
@@ -29,6 +30,7 @@ import traxx4 from '../assets/Traxx/4.webp';
 import traxx5 from '../assets/Traxx/5.webp';
 import ProjectGallery from './ProjectGallery';
 import InteractiveDesigns from './InteractiveDesigns';
+import BackendLab from './BackendLab';
 import { executePortfolioTool, PERSONA_PROFILES } from '../utils/webmcp';
 
 const PROJECT_CATEGORIES = [
@@ -162,23 +164,23 @@ if (!room) return res.status(409).json({ error: 'Room already assigned' });`,
     number: '04',
     category: 'uikit',
     name: 'Reusable UI Component Library',
-    type: 'UI Kits · 26 Live Patterns',
+    type: 'UI Kits · 34 Live Patterns',
     summary:
-      'A categorized collection of 26 reusable React & CSS UI components—Mouse Hover Effects, Side Menus, AI Micro-Interactions, Controls & Canvas FX.',
+      'A categorized collection of 34 reusable React & CSS UI components across 7 categories—Hover, Side Menus, AI Micro, Controls, Canvas FX, Forms & Feedback.',
     challenge:
-      'Teams repeatedly rebuild the same pointer-tilt cards, collapsible sidebars, AI streams, and canvas FX from scratch.',
+      'Teams repeatedly rebuild the same pointer-tilt cards, OTP inputs, upload dropzones, toast queues, and sidebars from scratch.',
     contribution:
       'Packaged zero-dependency, theme-aware interaction components with live sandboxes and 1-click copyable source snippets.',
-    signals: ['Mouse Hover (8)', 'Side Menus (6)', 'AI Micro (4)', 'Controls (4)', 'Canvas FX (4)'],
+    signals: ['Hover & Menus (14)', 'AI & Controls (8)', 'Canvas FX (4)', 'Forms & Nav (8)', '1-Click Copy'],
     repo: 'https://github.com/saif7007/portfolio',
     live: null,
     images: [],
     captions: [],
     pipeline: [
-      { stage: 'HOVER KIT', title: '8 Pointer Effects', detail: 'Tilt, magnetic, prism foil & lens decoder' },
-      { stage: 'SIDEBARS', title: '6 Menu Patterns', detail: 'Rail, dock, split workspace & fluid pill' },
+      { stage: 'HOVER & NAV', title: '14 Core Patterns', detail: 'Tilt, prism foil, lens, docks & fluid rails' },
       { stage: 'AI & CTRL', title: '8 Motion Utils', detail: 'Hold guard, stream, radial orbit & split slider' },
       { stage: 'CANVAS FX', title: '4 Live Shaders', detail: 'Constellation web, forcefield & text scramble' },
+      { stage: 'SAAS FORMS', title: '8 App Widgets', detail: 'OTP, dropzone, tags, stepper, toast & API key' },
     ],
     codeLens: {
       title: 'Reusable Pointer-Tilt Hook Pattern',
@@ -353,24 +355,24 @@ function UiLabPreviewCard({ onOpenLab }) {
   return (
     <div className="micro-app ui-lab-teaser" aria-label="Reusable UI Component Library preview">
       <div className="micro-app-header">
-        <span className="arch-badge">26 LIVE COMPONENTS</span>
-        <span className="micro-kpi">5 Categories · Extensible</span>
+        <span className="arch-badge">34 LIVE COMPONENTS</span>
+        <span className="micro-kpi">7 Categories · Extensible</span>
       </div>
       <div className="ui-lab-teaser-grid">
         <div className="ui-lab-teaser-tile">
           <MousePointer2 size={16} aria-hidden="true" />
-          <strong>8 Hover + 6 Side Menus</strong>
-          <span>Tilt · Prism Foil · Lens · Fluid Rail · Dual-Pane</span>
+          <strong>14 Hover &amp; Menus + 4 FX</strong>
+          <span>Tilt · Foil · Lens · Fluid Rail · Constellation · Scramble</span>
         </div>
         <div className="ui-lab-teaser-tile">
           <Layers size={16} aria-hidden="true" />
-          <strong>12 AI, Controls &amp; Canvas FX</strong>
-          <span>Constellation · Forcefield · Scramble · Orbit · Stream</span>
+          <strong>16 Forms, AI &amp; SaaS Controls</strong>
+          <span>OTP · Dropzone · Stepper · Toast Queue · Secret Key · Orbit</span>
         </div>
       </div>
       <button type="button" className="button button-primary ui-lab-launch-btn" onClick={onOpenLab}>
         <Component size={15} aria-hidden="true" />
-        <span>Open UI Components Lab (26)</span>
+        <span>Open UI Components Lab (34)</span>
         <ArrowRight size={15} aria-hidden="true" />
       </button>
     </div>
@@ -450,6 +452,11 @@ export default function Projects({
                 Reusable UI Components<br />
                 you can test &amp; copy.
               </>
+            ) : workTab === 'backend' ? (
+              <>
+                Backend Architecture<br />
+                you can stress-test live.
+              </>
             ) : (
               <>
                 Watch the systems,<br />
@@ -476,13 +483,24 @@ export default function Projects({
             className={workTab === 'designs' ? 'stack-filter-btn is-active' : 'stack-filter-btn'}
             onClick={() => onChangeWorkTab?.('designs')}
           >
-            <Component size={14} aria-hidden="true" /> UI Components (26)
+            <Component size={14} aria-hidden="true" /> UI Components (34)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={workTab === 'backend'}
+            className={workTab === 'backend' ? 'stack-filter-btn is-active' : 'stack-filter-btn'}
+            onClick={() => onChangeWorkTab?.('backend')}
+          >
+            <Server size={14} aria-hidden="true" /> Backend Lab (6)
           </button>
         </div>
       </div>
 
       {workTab === 'designs' ? (
         <InteractiveDesigns onBackToProjects={() => onChangeWorkTab?.('projects')} />
+      ) : workTab === 'backend' ? (
+        <BackendLab onBackToProjects={() => onChangeWorkTab?.('projects')} />
       ) : (
         <>
           <div className="project-category-bar" role="group" aria-label="Filter projects by category">
@@ -590,7 +608,7 @@ export default function Projects({
                           className="button button-primary"
                           onClick={() => onChangeWorkTab?.('designs')}
                         >
-                          <Sparkles size={16} aria-hidden="true" /> Open UI Components (26)
+                          <Sparkles size={16} aria-hidden="true" /> Open UI Components (34)
                         </button>
                       )}
                       {project.repo && project.id !== 'ui-lab' && (
